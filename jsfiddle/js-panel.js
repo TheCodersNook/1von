@@ -2649,7 +2649,7 @@
       el.btnCreate.disabled = false;
       el.btnJoin.disabled = false;
       el.btnConnect.disabled = false;
-      setLoad(96, 'READY — CREATE OR JOIN A ROOM');
+      setLoad(100, 'READY — CREATE OR JOIN A ROOM');
       setNet('OFFLINE', false, '');
       setConnMessage('');
       loadGLB(ASSETS.furniture).then(placeFurniture);
