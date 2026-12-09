@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LIGHT TAG — Orbital Arena Protocol</title>
   <meta name="description" content="Light Tag: a two-player online first-person arena game. Create a session, share the code, and tag your friend in a detailed orbital training arena.">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.2">
 </head>
 <body>
 <!-- ===================== PANEL:START  (paste this block into the JSFiddle HTML panel) ===================== -->
@@ -81,7 +81,7 @@
     <div class="lbar"><i></i></div>
     <div class="lrow"><span id="loadpct">0%</span><span id="loadtext">INITIALIZING SYSTEMS</span></div>
     <div class="ltip" id="loadtip">TIP: SPRINT FIRST, THEN AIM. YOUR BEAM IS WIDE WHEN YOU MOVE.</div>
-    <div class="lfoot">VANGUARD COMMAND &nbsp;·&nbsp; TACTICAL SIMULATION &nbsp;·&nbsp; BUILD 1.1</div>
+    <div class="lfoot">VANGUARD COMMAND &nbsp;·&nbsp; TACTICAL SIMULATION &nbsp;·&nbsp; BUILD 1.2</div>
   </div>
 
   <!-- ================= TITLE ================= -->
@@ -93,7 +93,7 @@
       <p>ORBITAL ARENA PROTOCOL</p>
     </div>
     <button id="btnTitle" class="tprompt">INITIALIZE</button>
-    <div class="tfoot">TWO OPERATIVES &nbsp;·&nbsp; DIRECT LINK &nbsp;·&nbsp; NO BOTS</div>
+    <div class="tfoot">TWO OPERATIVES &nbsp;·&nbsp; DIRECT LINK &nbsp;·&nbsp; SOLO SIM</div>
   </div>
 
   <!-- ================= MAIN MENU ================= -->
@@ -121,7 +121,7 @@
       <div class="mpanels">
         <section class="mpanel on" id="panel-session">
           <h2>MULTIPLAYER</h2>
-          <p class="msub">TWO OPERATIVES &nbsp;·&nbsp; ONE ARENA &nbsp;·&nbsp; NO BOTS</p>
+          <p class="msub">TWO OPERATIVES &nbsp;·&nbsp; ONE ARENA &nbsp;·&nbsp; SOLO SIM</p>
 
           <div id="sessionIdle">
             <label class="fl">CALLSIGN</label>
@@ -135,6 +135,16 @@
               <button id="btnConnect" class="mbtn small">LINK</button>
             </div>
             <div class="sstatus"><span id="connmsg"></span></div>
+
+            <div class="soloblock">
+              <div class="solohead"><span>SOLO TRAINING</span><span class="smin">SIMULANT SKILL</span></div>
+              <div class="diffrow">
+                <button class="diff" data-diff="0">RECRUIT</button>
+                <button class="diff on" data-diff="1">VETERAN</button>
+                <button class="diff" data-diff="2">ELITE</button>
+              </div>
+              <button id="btnSolo" class="mbtn solo">START SOLO MATCH</button>
+            </div>
           </div>
 
           <div id="sessionCard">
@@ -172,6 +182,7 @@
             <div class="gearrow"><b>3</b><span class="gn">NOVA SCATTER</span><span class="gd">Wide violet emitter. 7 pellets. Short range.</span></div>
           </div>
           <p class="hintline">Sector 7 arena: central hall, operations room, storage wing, ready room with stairs, south lobby. First tag is worth 5 points. A tag-out is worth 100 and the tagged operative redeploys in 3 seconds.</p>
+          <p class="hintline dim">SOLO TRAINING fields one simulated operative. Pick RECRUIT, VETERAN or ELITE. It seeks cover, keeps range, jumps ledges and fires real projectiles. HELIOS FLARE blasts burn the floor and hurt through a close miss.</p>
         </section>
 
         <section class="mpanel" id="panel-settings">
@@ -186,7 +197,7 @@
     </div>
 
     <footer class="menufoot">
-      <span>BUILD 1.1 &nbsp;·&nbsp; VANGUARD COMMAND</span>
+      <span>BUILD 1.2 &nbsp;·&nbsp; VANGUARD COMMAND</span>
       <span id="footstatus">OFFLINE</span>
       <span>WASD &nbsp; SHIFT &nbsp; SPACE &nbsp; 1 2 3 &nbsp; R</span>
     </footer>
@@ -214,6 +225,6 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=1.2"></script>
 </body>
 </html>

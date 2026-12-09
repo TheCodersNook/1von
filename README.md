@@ -25,6 +25,14 @@ The host is the authority: it owns health, score, the match clock and hit detect
 shot, pose, hit and respawn travels over a WebRTC data channel (PeerJS), so both players see
 the same match state.
 
+## Solo training
+
+No second player is needed. On the MULTIPLAYER panel pick `RECRUIT`, `VETERAN` or `ELITE`
+and press **START SOLO MATCH**. One simulated operative enters the arena. It closes on you,
+keeps its preferred range, strafes around crates, jumps low ledges and fires the same gear you
+carry. RECRUIT is slow and misses often. ELITE moves fast and lands most shots. Score, timer
+and rules are the same as online play.
+
 ## Controls
 
 | Input | Action |
@@ -49,6 +57,16 @@ the same match state.
 
 Each hit adds 5 points. A tag-out adds 100 points and the tagged player redeploys after
 3 seconds. The match lasts 3 minutes.
+
+## Effects and physics
+
+- HELIOS FLARE bolts explode on impact. A blast throws a shockwave ring, embers, smoke,
+bouncing debris and a short light flash. It leaves a scorch mark on the floor.
+- A close blast tags through open space even when the bolt misses. Damage falls off with
+distance and a wall blocks it.
+- Every blast shakes the camera. The shake grows as the blast gets closer.
+- Sound is synthesized in the browser with the Web Audio API: each gear, hits, tag-outs,
+recharges, impacts, jumps and explosions. No audio files are downloaded.
 
 ## The arena
 

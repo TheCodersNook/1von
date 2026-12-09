@@ -171,7 +171,8 @@
     slotAlpha: $('slotAlpha'),
     slotBravo: $('slotBravo'),
     sensRange: $('sensRange'),
-    sensVal: $('sensVal')
+    sensVal: $('sensVal'),
+    btnSolo: $('btnSolo')
   };
 
   /* ------------------------------------------------------------------- state */
@@ -181,6 +182,7 @@
     assetsLoaded: false,
     mode: 'lobby',       // lobby | waiting | connecting | playing | ended
     role: null,          // host | guest
+    solo: false,         // true while a practice match runs against the bot
     peer: null,
     conn: null,
     connected: false,
@@ -243,6 +245,19 @@
     speed: 0,
     lastSeen: 0,
     vel: new THREE.Vector3()
+  };
+
+  var soloSkill = 1;
+  var bot = {
+    active: false,
+    skill: 1,
+    cooldown: 1.2,
+    strafeDir: 1,
+    strafeTimer: 1.4,
+    jumpCd: 1.5,
+    lostTimer: 0,
+    lastX: 0,
+    lastZ: 0
   };
 
   var game = {
@@ -1370,6 +1385,121 @@
   function initFx() {
     fxGroup = new THREE.Group();
     scene.add(fxGroup);
+    initDust();
+  }
+
+  /* -------------------------------------------------------------------- audio */
+
+  var audio = { ctx: null, master: null, noise: null };
+
+  function initAudio() {
+    if (audio.ctx) {
+      if (audio.ctx.state === 'suspended') { try { audio.ctx.resume(); } catch (e) {} }
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      audio.ctx = new AC();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0.32;
+      var comp = audio.ctx.createDynamicsCompressor();
+      audio.master.connect(comp);
+      comp.connect(audio.ctx.destination);
+      var len = Math.floor(audio.ctx.sampleRate * 1.2);
+      var buf = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      audio.noise = buf;
+    } catch (e) {
+      audio.ctx = null;
+    }
+  }
+
+  function audioNoise(dur, freq, gain, sweepTo, type) {
+    if (!audio.ctx || !audio.noise) return;
+    var t = audio.ctx.currentTime;
+    var src = audio.ctx.createBufferSource();
+    src.buffer = audio.noise;
+    src.loop = true;
+    var filt = audio.ctx.createBiquadFilter();
+    filt.type = type || 'lowpass';
+    filt.frequency.setValueAtTime(freq, t);
+    if (sweepTo) filt.frequency.exponentialRampToValueAtTime(Math.max(40, sweepTo), t + dur);
+    var g = audio.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    src.connect(filt); filt.connect(g); g.connect(audio.master);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function audioTone(type, f0, f1, dur, gain) {
+    if (!audio.ctx) return;
+    var t = audio.ctx.currentTime;
+    var o = audio.ctx.createOscillator();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    var g = audio.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+    o.connect(g); g.connect(audio.master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  function sfx(kind, opt) {
+    if (!audio.ctx) return;
+    opt = opt || {};
+    var vol = opt.vol === undefined ? 1 : Math.max(0.04, Math.min(1, opt.vol));
+    switch (kind) {
+      case 'spectra':
+        audioTone('square', 940, 340, 0.085, 0.05 * vol);
+        audioNoise(0.05, 3200, 0.05 * vol, 900, 'highpass');
+        break;
+      case 'helios':
+        audioTone('sine', 240, 70, 0.24, 0.1 * vol);
+        audioNoise(0.18, 1500, 0.05 * vol, 260);
+        break;
+      case 'nova':
+        audioNoise(0.24, 2600, 0.09 * vol, 380);
+        audioTone('sawtooth', 170, 58, 0.2, 0.05 * vol);
+        break;
+      case 'hit':
+        audioTone('triangle', 1500, 1150, 0.05, 0.05);
+        break;
+      case 'tagout':
+        audioTone('square', 660, 110, 0.5, 0.09);
+        audioNoise(0.45, 950, 0.07, 110);
+        break;
+      case 'explode':
+        audioNoise(0.8, 1300, 0.3 * vol, 85);
+        audioTone('sine', 92, 32, 0.75, 0.22 * vol);
+        break;
+      case 'hurt':
+        audioNoise(0.2, 750, 0.075 * vol, 190);
+        audioTone('sawtooth', 150, 78, 0.2, 0.05 * vol);
+        break;
+      case 'reload':
+        audioTone('square', 430, 430, 0.05, 0.04);
+        break;
+      case 'ui':
+        audioTone('sine', 900, 680, 0.07, 0.05);
+        break;
+      case 'jump':
+        audioTone('sine', 300, 470, 0.1, 0.03);
+        break;
+      case 'land':
+        audioNoise(0.1, 520, 0.06, 150);
+        break;
+    }
+  }
+
+  function sfxWeapon(w) {
+    if (!w) return;
+    sfx(w.mode2 === 'bolt' ? 'helios' : (w.mode2 === 'spread' ? 'nova' : 'spectra'));
   }
 
   function spawnTracer(from, to, color) {
@@ -1425,6 +1555,161 @@
     effects.push({ kind: 'flash', obj: mesh, life: 0.22, max: 0.22 });
   }
 
+  /* ---------------------------------------------------------- explosion physics */
+
+  var smokeTex = null;
+  var dust = null;
+  var scorches = [];
+  var boomLight = null;
+
+  function smokeTexture() {
+    if (smokeTex) return smokeTex;
+    var c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(0.45, 'rgba(255,255,255,0.38)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+    smokeTex = new THREE.CanvasTexture(c);
+    return smokeTex;
+  }
+
+  function initDust() {
+    var n = 240;
+    var pos = new Float32Array(n * 3);
+    for (var i = 0; i < n; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 42;
+      pos[i * 3 + 1] = Math.random() * 6.2;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 42;
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    dust = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0x9fd8ff, size: 0.034, transparent: true, opacity: 0.42,
+      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+    }));
+    scene.add(dust);
+  }
+
+  function updateDust(dt, t) {
+    if (!dust) return;
+    var arr = dust.geometry.attributes.position.array;
+    for (var i = 0; i < arr.length; i += 3) {
+      arr[i + 1] += dt * 0.09;
+      arr[i] += Math.sin(t * 0.4 + i) * dt * 0.06;
+      if (arr[i + 1] > 6.4) arr[i + 1] = 0.05;
+    }
+    dust.geometry.attributes.position.needsUpdate = true;
+  }
+
+  function addScorch(pos, radius) {
+    var geo = new THREE.CircleGeometry(radius, 22);
+    var mat = new THREE.MeshBasicMaterial({ color: 0x06080a, transparent: true, opacity: 0.5, depthWrite: false });
+    var m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(pos.x, groundAt(pos.x, pos.z, pos.y + 0.5) + 0.012, pos.z);
+    scene.add(m);
+    scorches.push({ mesh: m, life: 24, max: 24 });
+    while (scorches.length > 12) {
+      var old = scorches.shift();
+      scene.remove(old.mesh);
+      old.mesh.geometry.dispose();
+      old.mesh.material.dispose();
+    }
+  }
+
+  function updateScorches(dt) {
+    for (var i = scorches.length - 1; i >= 0; i--) {
+      var s = scorches[i];
+      s.life -= dt;
+      s.mesh.material.opacity = Math.max(0, Math.min(0.5, (s.life / s.max) * 0.9));
+      if (s.life <= 0) {
+        scene.remove(s.mesh);
+        s.mesh.geometry.dispose();
+        s.mesh.material.dispose();
+        scorches.splice(i, 1);
+      }
+    }
+  }
+
+  function spawnExplosion(pos, color, power) {
+    power = power || 1;
+    var core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34 * power, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfff3dd, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    core.position.copy(pos);
+    fxGroup.add(core);
+    effects.push({ kind: 'core', obj: core, life: 0.17, max: 0.17, power: power });
+
+    var ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55 * power, 16, 12),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    ball.position.copy(pos);
+    fxGroup.add(ball);
+    effects.push({ kind: 'flash', obj: ball, life: 0.42, max: 0.42, grow: 3.1 * power, alpha: 0.6 });
+
+    var ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.4, 34),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pos.x, groundAt(pos.x, pos.z, pos.y + 0.4) + 0.035, pos.z);
+    fxGroup.add(ring);
+    effects.push({ kind: 'ring', obj: ring, life: 0.6, max: 0.6, power: power });
+
+    spawnSparks(pos, color, Math.round(22 * power));
+    spawnSparks(pos, 0xffd9a0, Math.round(12 * power));
+
+    var tex = smokeTexture();
+    for (var s = 0; s < 4; s++) {
+      var mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x8f99a1, transparent: true, opacity: 0.22, depthWrite: false });
+      var puff = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), mat);
+      puff.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.12 + Math.random() * 0.35, (Math.random() - 0.5) * 0.6));
+      fxGroup.add(puff);
+      effects.push({
+        kind: 'smoke', obj: puff, life: 1.2 + Math.random(), max: 2.1,
+        rise: 0.5 + Math.random() * 0.6, grow: 1.1 + Math.random() * 1.1,
+        spin: (Math.random() - 0.5) * 0.9, alpha: 0.22
+      });
+    }
+
+    for (var d = 0; d < 8; d++) {
+      var size = 0.05 + Math.random() * 0.09;
+      var chunk = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size * 0.7, size * 1.3),
+        new THREE.MeshStandardMaterial({
+          color: 0x2f3539, roughness: 0.85, metalness: 0.25,
+          emissive: new THREE.Color(color).multiplyScalar(0.35), transparent: true, opacity: 1
+        })
+      );
+      chunk.position.copy(pos);
+      chunk.castShadow = false;
+      fxGroup.add(chunk);
+      effects.push({
+        kind: 'debris', obj: chunk, life: 1.7 + Math.random(), max: 2.4,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 7.5 * power, 2.6 + Math.random() * 4.8 * power, (Math.random() - 0.5) * 7.5 * power),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9)
+      });
+    }
+
+    if (!boomLight) { boomLight = new THREE.PointLight(0xffc080, 0, 16, 2); scene.add(boomLight); }
+    boomLight.position.copy(pos);
+    boomLight.color.setHex(color);
+    boomLight.intensity = 10 * power;
+
+    addScorch(pos, 0.75 + power * 0.45);
+
+    var dist = camera.position.distanceTo(pos);
+    var amp = Math.max(0, 1 - dist / 28) * Math.min(1.4, 0.55 + power * 0.45);
+    local.shake = Math.min(1.7, local.shake + amp * 1.15);
+    sfx('explode', { vol: Math.max(0.05, amp) });
+  }
+
   function updateEffects(dt) {
     for (var i = effects.length - 1; i >= 0; i--) {
       var e = effects[i];
@@ -1446,8 +1731,39 @@
         e.obj.material.opacity = Math.min(1, e.life / 0.4);
       } else if (e.kind === 'flash') {
         var t = 1 - e.life / e.max;
-        e.obj.scale.setScalar(1 + t * 3.4);
-        e.obj.material.opacity = Math.max(0, 0.6 * (1 - t));
+        e.obj.scale.setScalar(1 + t * (e.grow || 3.4));
+        e.obj.material.opacity = Math.max(0, (e.alpha || 0.6) * (1 - t));
+      } else if (e.kind === 'core') {
+        var ct = 1 - e.life / e.max;
+        e.obj.scale.setScalar(1 + ct * (3.4 * e.power));
+        e.obj.material.opacity = Math.max(0, 0.95 * (1 - ct));
+      } else if (e.kind === 'ring') {
+        var rt = 1 - e.life / e.max;
+        e.obj.scale.setScalar(1 + rt * (4.2 * e.power));
+        e.obj.material.opacity = Math.max(0, 0.5 * (1 - rt) * (1 - rt));
+      } else if (e.kind === 'smoke') {
+        var st = 1 - e.life / e.max;
+        e.obj.position.y += e.rise * dt;
+        e.obj.scale.setScalar(0.8 + st * e.grow);
+        e.obj.rotation.z += e.spin * dt;
+        e.obj.quaternion.copy(camera.quaternion);
+        e.obj.material.opacity = Math.max(0, e.alpha * (1 - st) * (1 - st * 0.3));
+      } else if (e.kind === 'debris') {
+        e.vel.y -= CFG.gravity * 0.85 * dt;
+        e.obj.position.addScaledVector(e.vel, dt);
+        e.obj.rotation.x += e.spin.x * dt;
+        e.obj.rotation.y += e.spin.y * dt;
+        e.obj.rotation.z += e.spin.z * dt;
+        var gh = groundAt(e.obj.position.x, e.obj.position.z, e.obj.position.y);
+        if (e.obj.position.y < gh + 0.03 && e.vel.y < 0) {
+          e.obj.position.y = gh + 0.03;
+          e.vel.y *= -0.38;
+          e.vel.x *= 0.62;
+          e.vel.z *= 0.62;
+          e.spin.multiplyScalar(0.55);
+          if (Math.abs(e.vel.y) < 0.4) e.vel.set(e.vel.x * 0.4, 0, e.vel.z * 0.4);
+        }
+        if (e.obj.material) e.obj.material.opacity = Math.max(0, Math.min(1, e.life / 0.7));
       }
       if (e.life <= 0) {
         fxGroup.remove(e.obj);
@@ -1619,6 +1935,7 @@
     local.cooldown = 0.22;
     for (var i = 0; i < weaponModels.length; i++) weaponModels[i].visible = i === idx;
     updateHud(true);
+    sfx('reload');
     showToast(WEAPONS[idx].name);
   }
 
@@ -1626,6 +1943,7 @@
     var w = WEAPONS[local.weapon];
     if (local.reloading > 0 || local.ammo[local.weapon] >= w.mag || !local.alive) return;
     local.reloading = w.reload;
+    sfx('reload');
     showToast('RECHARGING ' + w.name);
   }
 
@@ -1673,6 +1991,7 @@
     if (playing && jumpPressed && !local.jumpHeld && local.grounded) {
       local.vy = CFG.jumpSpeed;
       local.grounded = false;
+      sfx('jump');
     }
     local.jumpHeld = jumpPressed;
 
@@ -1683,6 +2002,7 @@
     if (local.pos.y <= gh) {
       local.pos.y = gh;
       if (local.vy < -6) local.shake = Math.min(1, local.shake + 0.2);
+      if (local.vy < -5) sfx('land');
       local.vy = 0;
       local.grounded = true;
     } else if (local.pos.y > gh + 0.04) {
@@ -1821,6 +2141,7 @@
     var spread = currentSpread();
     var mz = muzzleWorld();
 
+    var lastPoint = null;
     for (var i = 0; i < w.pellets; i++) {
       var dir = baseDir.clone();
       dir.x += (Math.random() - 0.5) * spread * 2;
@@ -1828,22 +2149,34 @@
       dir.z += (Math.random() - 0.5) * spread * 2;
       dir.normalize();
       var res = castRay(origin, dir, w.range, true);
+      lastPoint = res.point;
       spawnTracer(mz, res.point, w.color);
       if (res.avatar) {
         spawnSparks(res.point, TEAM[remote.side].color, 8);
         flashHitmarker(false);
-        if (state.role === 'host' && state.connected) hostShootResult(res.point);
+        sfx('hit');
+        if (state.role === 'host') hostShootResult(res.point);
       } else {
         spawnSparks(res.point, 0xffffff, 4);
+        if (w.splash && state.role === 'host') applySplash(res.point, w, state.localSide);
       }
       if (w.mode2 === 'bolt' && i === 0) {
         spawnBolt(mz, baseDir.clone(), w.color);
-        spawnFlash(res.point, w.color);
+        spawnExplosion(res.point, w.color, 1);
       }
       if (i === 0) sendShot(origin, dir, i);
     }
 
     if (w.mode2 === 'spread') spawnFlash(mz, w.color);
+    sfxWeapon(w);
+    if (state.role === 'host' && state.connected && lastPoint) {
+      send({
+        t: 'fx', w: local.weapon,
+        o: [mz.x, mz.y, mz.z],
+        p: [lastPoint.x, lastPoint.y, lastPoint.z],
+        b: w.mode2 === 'bolt'
+      });
+    }
 
     muzzleFlash.visible = true;
     muzzleFlash.position.copy(camera.position).addScaledVector(baseDir, 0.75);
@@ -2027,7 +2360,9 @@
     'TIP: THE READY ROOM STAIRS LEAD TO A MEZZANINE THAT OVERLOOKS THE HALL.',
     'TIP: THE MOTION TRACKER SHOWS THE OTHER OPERATIVE WITHIN 36 METRES.',
     'TIP: HELIOS FLARE TAGS A SMALL AREA. AIM AT THE FLOOR BESIDE COVER.',
-    'TIP: A TAG-OUT IS WORTH 100 POINTS. EVERY HIT IS WORTH 5.'
+    'TIP: A TAG-OUT IS WORTH 100 POINTS. EVERY HIT IS WORTH 5.',
+    'TIP: SOLO TRAINING FIELDS ONE SIMULATED OPERATIVE. IT HUNTS YOU.',
+    'TIP: HELIOS FLARE BLASTS BURN THE FLOOR AND SHAKE THE CAMERA.'
   ];
   var loadTipTimer = null;
   var loadTipIndex = 0;
@@ -2073,6 +2408,8 @@
 
   function createRoom() {
     if (!state.assetsLoaded) { showToast('STILL LOADING'); return; }
+    initAudio();
+    stopSolo();
     if (state.peer) { try { state.peer.destroy(); } catch (e) {} }
     state.role = 'host';
     state.localSide = 'alpha';
@@ -2131,6 +2468,8 @@
 
   function joinRoom(code) {
     if (!state.assetsLoaded) { showToast('STILL LOADING'); return; }
+    initAudio();
+    stopSolo();
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 5) { setConnMessage('ENTER THE 5-CHARACTER SESSION CODE'); return; }
     if (state.peer) { try { state.peer.destroy(); } catch (e) {} }
@@ -2257,6 +2596,9 @@
         break;
       case 'ping':
         send({ t: 'pong', ts: msg.ts });
+        break;
+      case 'fx':
+        if (state.role === 'guest') showRemoteShot(msg);
         break;
       case 'pong':
         if (state.role === 'guest' && msg.ts) {
@@ -2444,14 +2786,21 @@
     raycaster.far = w.range + 2;
     var walls = raycaster.intersectObjects(solids, false);
     var wallDist = walls.length ? walls[0].distance : w.range + 2;
+    var wallPoint = origin.clone().addScaledVector(dir, wallDist);
+    spawnTracer(origin, wallPoint.clone(), w.color);
+    sfxWeapon(w);
     var meBox = new THREE.Box3(
       new THREE.Vector3(local.pos.x - 0.44, local.pos.y + 0.05, local.pos.z - 0.44),
       new THREE.Vector3(local.pos.x + 0.44, local.pos.y + CFG.bodyHeight, local.pos.z + 0.44)
     );
     var hit = raycaster.ray.intersectBox(meBox, new THREE.Vector3());
-    if (!hit) return;
+    if (!hit || hit.distanceTo(origin) > wallDist) {
+      if (w.splash) applySplash(wallPoint, w, 'bravo');
+      if (w.mode2 === 'bolt') spawnExplosion(wallPoint, w.color, 1);
+      else spawnSparks(wallPoint, 0xffffff, 4);
+      return;
+    }
     var dist = hit.distanceTo(origin);
-    if (dist > wallDist) return;
 
     // the host resolves every pellet of the guest's shot
     var pellets = w.pellets || 1;
@@ -2472,6 +2821,41 @@
     if (damage <= 0) return;
     applyDamage('alpha', damage, 'bravo', hit);
     spawnSparks(hit, TEAM.bravo.color, 6);
+    if (w.mode2 === 'bolt') spawnExplosion(hit, w.color, 1);
+  }
+
+  /* ------------------------------------------------------------- splash physics */
+
+  function chestPoint(side) {
+    if (side === state.localSide) return new THREE.Vector3(local.pos.x, local.pos.y + 1.15, local.pos.z);
+    return new THREE.Vector3(remote.pos.x, remote.pos.y + 1.15, remote.pos.z);
+  }
+
+  function hasLineOfSight(from, to) {
+    var dir = to.clone().sub(from);
+    var dist = dir.length();
+    if (dist < 0.3) return true;
+    dir.normalize();
+    raycaster.set(from, dir);
+    raycaster.far = dist - 0.25;
+    var hits = raycaster.intersectObjects(solids, false);
+    return hits.length === 0;
+  }
+
+  function applySplash(center, w, bySide) {
+    if (!w || !w.splash || !w.splashRadius) return;
+    if (state.role !== 'host' || game.over || !game.running) return;
+    var victim = bySide === 'alpha' ? 'bravo' : 'alpha';
+    if (game.health[victim] <= 0) return;
+    var p = chestPoint(victim);
+    var d = p.distanceTo(center);
+    if (d > w.splashRadius) return;
+    if (!hasLineOfSight(center, p)) return;
+    var falloff = 1 - d / w.splashRadius;
+    var dmg = Math.round((w.damage * 0.2 + w.splash) * (0.4 + 0.6 * falloff));
+    if (dmg <= 0) return;
+    applyDamage(victim, dmg, bySide, p);
+    spawnSparks(p, w.color, 5);
   }
 
   function hostShootResult(point) {
@@ -2488,10 +2872,14 @@
 
     if (victim === 'alpha') {
       local.health = game.health.alpha;
-      if (state.localSide === 'alpha') flashDamage();
     } else {
       remote.health = game.health.bravo;
       if (remoteAvatar) remoteAvatar.setHealth(remote.health, remote.health > 0);
+    }
+    if (victim === state.localSide) {
+      flashDamage();
+      sfx('hurt');
+      local.shake = Math.min(1.4, local.shake + 0.4);
     }
 
     send({ t: 'hit', v: victim, by: by, hp: game.health[victim], dmg: dmg });
@@ -2503,6 +2891,7 @@
   }
 
   function eliminate(victim, by) {
+    sfx('tagout');
     game.health[victim] = 0;
     if (game.scores[by] !== undefined) game.scores[by] += 100;
     game.deaths[victim] = (game.deaths[victim] || 0) + 1;
@@ -2631,10 +3020,6 @@
     var now = performance.now();
 
     if (state.role === 'host') {
-      if (game.running && !game.over) {
-        game.timeLeft -= dt;
-        if (game.timeLeft <= 0) { game.timeLeft = 0; hostEndMatch(); }
-      }
       if (now - state.lastSnap > 1000 / CFG.snapHz) {
         state.lastSnap = now;
         send({
@@ -2687,6 +3072,200 @@
     var speed = remote.anim === 'run' ? 7 : (remote.anim === 'walk' ? 2.6 : 0);
     remoteAvatar.setMotion(speed, remote.anim === 'air', dt);
     remote.speed = speed;
+  }
+
+  /* ------------------------------------------------------------- guest shot fx */
+
+  function showRemoteShot(msg) {
+    var w = WEAPONS[msg.w] || WEAPONS[0];
+    if (!msg.o || !msg.p) return;
+    var from = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
+    var to = new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]);
+    spawnTracer(from, to, w.color);
+    sfxWeapon(w);
+    if (msg.b) spawnExplosion(to, w.color, 1);
+    else spawnSparks(to, 0xffffff, 3);
+  }
+
+  /* -------------------------------------------------------------- solo training */
+
+  var BOT_SKILL = [
+    { name: 'RECRUIT', speed: 3.2, range: 11.5, accuracy: 0.3, dmg: 6, rate: 0.66, hop: 3.2 },
+    { name: 'VETERAN', speed: 4.3, range: 9, accuracy: 0.46, dmg: 9, rate: 0.46, hop: 2.4 },
+    { name: 'ELITE', speed: 5.5, range: 7.5, accuracy: 0.64, dmg: 11, rate: 0.32, hop: 1.7 }
+  ];
+
+  function moveRemoteAxis(axis, amount) {
+    if (!amount) return;
+    remote.pos[axis] += amount;
+    for (var i = 0; i < colliders.length; i++) {
+      var c = colliders[i];
+      if (!overlapsXZ(remote.pos.x, remote.pos.z, CFG.radius, c)) continue;
+      if (!isWall(c, remote.pos.y)) continue;
+      if (axis === 'x') remote.pos.x = amount > 0 ? c.minX - CFG.radius - 0.002 : c.maxX + CFG.radius + 0.002;
+      else remote.pos.z = amount > 0 ? c.minZ - CFG.radius - 0.002 : c.maxZ + CFG.radius + 0.002;
+    }
+  }
+
+  function wallAhead(x, z, feetY) {
+    for (var i = 0; i < colliders.length; i++) {
+      var c = colliders[i];
+      if (!overlapsXZ(x, z, CFG.radius + 0.12, c)) continue;
+      if (!isWall(c, feetY)) continue;
+      return true;
+    }
+    return false;
+  }
+
+  function startSolo() {
+    if (!state.assetsLoaded) { showToast('STILL LOADING'); return; }
+    initAudio();
+    sfx('ui');
+    stopSolo();
+    if (state.conn) { try { state.conn.close(); } catch (e) {} state.conn = null; }
+    if (state.peer) { try { state.peer.destroy(); } catch (e) {} state.peer = null; }
+    state.solo = true;
+    state.role = 'host';
+    state.connected = false;
+    state.localSide = 'alpha';
+    state.remoteSide = 'bravo';
+    state.roomCode = null;
+    bot.active = true;
+    bot.skill = soloSkill;
+    bot.cooldown = 1.4;
+    bot.strafeDir = Math.random() < 0.5 ? -1 : 1;
+    bot.strafeTimer = 1.4;
+    bot.jumpCd = 1.5;
+    bot.lostTimer = 0;
+    remote.side = 'bravo';
+    remote.vy = 0;
+    remoteInit = false;
+    buildRemoteAvatar();
+    hostStartMatch();
+    setNet('SOLO · ' + BOT_SKILL[bot.skill].name, true, 'SIMULATION');
+    addFeed('SOLO TRAINING — ' + BOT_SKILL[bot.skill].name + ' SIMULANT ON THE FLOOR');
+  }
+
+  function stopSolo() {
+    bot.active = false;
+    state.solo = false;
+    remote.vy = 0;
+  }
+
+  function updateBot(dt) {
+    if (!bot.active || state.mode !== 'playing' || game.over || !game.running) return;
+    var skill = BOT_SKILL[bot.skill];
+    if (!remote.alive) { bot.cooldown = Math.max(bot.cooldown, 0.8); return; }
+
+    var dx = local.pos.x - remote.pos.x;
+    var dz = local.pos.z - remote.pos.z;
+    var dist = Math.sqrt(dx * dx + dz * dz) || 1;
+    var fx = dx / dist, fz = dz / dist;
+
+    var eye = new THREE.Vector3(remote.pos.x, remote.pos.y + 1.3, remote.pos.z);
+    var aimPt = new THREE.Vector3(local.pos.x, local.pos.y + 1.1, local.pos.z);
+    var sight = local.alive && hasLineOfSight(eye, aimPt);
+
+    bot.strafeTimer -= dt;
+    if (bot.strafeTimer <= 0) {
+      bot.strafeTimer = 1.1 + Math.random() * 1.6;
+      bot.strafeDir = Math.random() < 0.5 ? -1 : 1;
+    }
+
+    var sx = -fz * bot.strafeDir;
+    var sz = fx * bot.strafeDir;
+    var advance = 0;
+    if (!sight || dist > skill.range + 3.5) advance = 1;
+    else if (dist < skill.range - 3.5) advance = -0.8;
+
+    var probe = 1.7;
+    var blocked = wallAhead(remote.pos.x + fx * probe, remote.pos.z + fz * probe, remote.pos.y);
+    var strafeBlocked = wallAhead(remote.pos.x + sx * probe, remote.pos.z + sz * probe, remote.pos.y);
+
+    var mx = fx * advance + sx * 0.85;
+    var mz = fz * advance + sz * 0.85;
+    if (blocked) { mx = sx * 1.25; mz = sz * 1.25; }
+    if (strafeBlocked) {
+      bot.strafeDir *= -1;
+      sx = -fz * bot.strafeDir;
+      sz = fx * bot.strafeDir;
+      mx = fx * 0.5 + sx;
+      mz = fz * 0.5 + sz;
+    }
+
+    var len = Math.sqrt(mx * mx + mz * mz);
+    if (len > 0.0001) { mx /= len; mz /= len; }
+
+    var speed = skill.speed * (advance > 0 ? 1.1 : 1);
+    if (dist < 3.2) speed *= 0.35;
+    moveRemoteAxis('x', mx * speed * dt);
+    moveRemoteAxis('z', mz * speed * dt);
+    remote.pos.x = THREE.MathUtils.clamp(remote.pos.x, -21.4, 21.4);
+    remote.pos.z = THREE.MathUtils.clamp(remote.pos.z, -21.4, 21.4);
+
+    // gravity and ledges
+    var gh = groundAt(remote.pos.x, remote.pos.z, remote.pos.y);
+    remote.vy = remote.vy || 0;
+    remote.vy -= CFG.gravity * dt;
+    remote.pos.y += remote.vy * dt;
+    if (remote.pos.y <= gh) {
+      remote.pos.y = gh;
+      remote.vy = 0;
+    }
+    bot.jumpCd -= dt;
+    if ((blocked || strafeBlocked) && bot.jumpCd <= 0 && remote.pos.y <= gh + 0.02) {
+      remote.vy = 5.2;
+      bot.jumpCd = skill.hop + Math.random();
+    }
+
+    // stuck check: hop and change direction when the body stops moving
+    var moved = Math.abs(remote.pos.x - bot.lastX) + Math.abs(remote.pos.z - bot.lastZ);
+    bot.lastX = remote.pos.x;
+    bot.lastZ = remote.pos.z;
+    if (moved < 0.004 && (advance !== 0 || strafeBlocked)) bot.lostTimer += dt; else bot.lostTimer = Math.max(0, bot.lostTimer - dt * 2);
+    if (bot.lostTimer > 1.1) {
+      bot.strafeDir *= -1;
+      bot.lostTimer = 0;
+      if (remote.pos.y <= gh + 0.02) remote.vy = 5.6;
+    }
+
+    var aimYaw = Math.atan2(-dx, -dz);
+    remote.targetYaw = aimYaw;
+    remote.yaw = aimYaw;
+    remote.target.copy(remote.pos);
+    remote.speed = speed;
+    remote.anim = remote.pos.y > gh + 0.06 ? 'air' : (speed > 3.4 ? 'run' : (speed > 0.4 ? 'walk' : 'idle'));
+
+    bot.cooldown -= dt;
+    if (sight && local.alive && dist < 30 && bot.cooldown <= 0) botShoot(eye, aimPt, dist, skill);
+  }
+
+  function botShoot(eye, target, dist, skill) {
+    var useBolt = Math.random() < 0.22;
+    var w = useBolt ? WEAPONS[1] : WEAPONS[0];
+    var spread = 0.02 + (1 - skill.accuracy) * 0.11 + Math.min(0.045, dist * 0.0022);
+    var dir = target.clone().sub(eye).normalize();
+    dir.x += (Math.random() - 0.5) * spread * 2;
+    dir.y += (Math.random() - 0.5) * spread * 2;
+    dir.z += (Math.random() - 0.5) * spread * 2;
+    dir.normalize();
+
+    var res = castRay(eye, dir, w.range, false);
+    var willHit = Math.random() < skill.accuracy * (1 - Math.min(0.45, dist / 55));
+    var point = willHit ? target.clone() : res.point;
+
+    spawnTracer(eye, point, w.color);
+    if (useBolt) spawnExplosion(point, w.color, 1);
+    else spawnSparks(point, w.color, 3);
+    sfxWeapon(w);
+
+    if (willHit) {
+      spawnSparks(point, 0xffffff, 6);
+      applyDamage('alpha', skill.dmg, 'bravo', point);
+    } else if (useBolt) {
+      applySplash(point, w, 'bravo');
+    }
+    bot.cooldown = skill.rate * (0.8 + Math.random() * 0.5);
   }
 
   /* -------------------------------------------------------------------- boot */
@@ -2801,6 +3380,7 @@
     if (state.mode === 'playing' || state.mode === 'ended') {
       if (state.connected || state.mode === 'playing') {
         updateLocal(dt);
+        if (state.solo) updateBot(dt);
         updateRemote(dt);
         networkTick(dt);
         updateEffects(dt);
@@ -2814,10 +3394,18 @@
       if (weaponModels.length) for (var i = 0; i < weaponModels.length; i++) weaponModels[i].visible = false;
     }
 
+    if (game.running && !game.over && (state.role === 'host' || state.solo)) {
+      game.timeLeft -= dt;
+      if (game.timeLeft <= 0) { game.timeLeft = 0; hostEndMatch(); }
+    }
+    updateScorches(dt);
+    updateDust(dt, performance.now() * 0.001);
+
     if (renderer && scene && camera) renderer.render(scene, camera);
   }
 
   function backToLobby() {
+    stopSolo();
     state.mode = 'lobby';
     state.connected = false;
     game.running = false;
@@ -2875,16 +3463,34 @@
   });
   el.btnCancel.addEventListener('click', backToLobby);
   el.btnBack.addEventListener('click', backToLobby);
+
+  if (el.btnSolo) {
+    el.btnSolo.addEventListener('click', startSolo);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.diff'), function (b) {
+    b.addEventListener('click', function () {
+      soloSkill = Math.max(0, Math.min(2, parseInt(b.getAttribute('data-diff'), 10) || 0));
+      Array.prototype.forEach.call(document.querySelectorAll('.diff'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      sfx('ui');
+    });
+  });
   el.stage.addEventListener('click', function () {
     if (state.mode === 'playing' && !state.pointerLocked) requestLock();
   });
 
   if (el.btnTitle) {
     el.btnTitle.addEventListener('click', function () {
+      initAudio();
+      sfx('ui');
       showScreen('menu');
       showToast('SELECT MULTIPLAYER TO DEPLOY');
     });
   }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mbtn, .mitem'), function (b) {
+    b.addEventListener('mouseenter', function () { sfx('ui', { vol: 0.35 }); });
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('.mitem'), function (item) {
     item.addEventListener('click', function () {
