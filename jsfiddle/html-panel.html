@@ -1,0 +1,135 @@
+<!-- ===================== PANEL:START  (paste this block into the JSFiddle HTML panel) ===================== -->
+<div id="app">
+  <div id="stage"></div>
+  <div id="vignette"></div>
+  <div id="scanlines"></div>
+  <div id="damage"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="status">
+      <div><span class="dot" id="netdot"></span><span id="nettext">OFFLINE</span></div>
+      <div id="pingtext"></div>
+    </div>
+
+    <div id="topbar">
+      <div class="score alpha">
+        <div class="who">ALPHA / HOST</div>
+        <div class="val" id="scoreA">0</div>
+      </div>
+      <div id="timer">
+        <div class="lab">MATCH TIME</div>
+        <div class="clock" id="clock">3:00</div>
+      </div>
+      <div class="score bravo">
+        <div class="who">BRAVO / GUEST</div>
+        <div class="val" id="scoreB">0</div>
+      </div>
+    </div>
+
+    <div id="killfeed"></div>
+
+    <div id="vitals">
+      <div class="row"><span>SHIELD INTEGRITY</span><span id="hpstate">NOMINAL</span></div>
+      <div id="hpwrap"><div id="hpbar"></div><div id="hpghost"></div></div>
+      <div id="hpnum">100 / 100</div>
+    </div>
+
+    <div id="gearlist">
+      <div class="slot active" data-slot="0"><span class="key">1</span>SPECTRA-9</div>
+      <div class="slot" data-slot="1"><span class="key">2</span>HELIOS FLARE</div>
+      <div class="slot" data-slot="2"><span class="key">3</span>NOVA SCATTER</div>
+    </div>
+
+    <div id="gear">
+      <div class="name" id="gearname">SPECTRA-9 PULSE</div>
+      <div class="mode" id="gearmode">HITSCAN BEAM</div>
+      <div class="charge" id="gearcharge"></div>
+      <div class="hint">LMB TAG &nbsp;·&nbsp; RMB FOCUS &nbsp;·&nbsp; R RECHARGE</div>
+    </div>
+
+    <div id="hitmarker"></div>
+    <div id="lockmsg">CLICK TO RESUME</div>
+  </div>
+
+  <div id="crosshair">
+    <i class="h" id="chL"></i><i class="h" id="chR"></i><i class="v" id="chT"></i><i class="v" id="chB"></i><i class="dot"></i>
+  </div>
+
+  <!-- MENU -->
+  <div id="menu">
+    <div class="brand">
+      <h1>LIGHT<span>TAG</span></h1>
+      <p>1 V 1 · ONLINE · ARENA</p>
+    </div>
+
+    <div class="card">
+      <div id="lobby">
+        <div class="field">
+          <label>CALLSIGN</label>
+          <input type="text" id="callsign" maxlength="10" value="OPERATIVE" spellcheck="false" autocomplete="off">
+        </div>
+
+        <div class="actions">
+          <button id="btnCreate" class="primary">CREATE ROOM</button>
+          <button id="btnJoin">JOIN ROOM</button>
+        </div>
+
+        <div id="joinrow">
+          <input type="text" id="codeInput" maxlength="5" placeholder="CODE" spellcheck="false" autocomplete="off">
+          <button id="btnConnect">CONNECT</button>
+        </div>
+
+        <div id="loadtext">WARMING UP RENDERER…</div>
+        <div id="loadbar"><i></i></div>
+        <div id="connstatus"><span class="spinner" id="spinner" style="display:none"></span><span id="connmsg"></span></div>
+      </div>
+
+      <div id="roompanel">
+        <div class="codebox">
+          <div>
+            <div class="lab">ROOM CODE — SEND THIS TO YOUR FRIEND</div>
+            <div class="code" id="roomcode">-----</div>
+          </div>
+          <button class="ghost" id="btnCopy">COPY</button>
+        </div>
+        <p class="hintline">Wait here. The match starts the moment your friend connects.</p>
+        <div id="connstatus2"><span class="spinner"></span><span id="connmsg2">WAITING FOR OPPONENT…</span></div>
+        <div class="hr"></div>
+        <button class="ghost" id="btnCancel">CANCEL ROOM</button>
+      </div>
+
+      <div class="hr"></div>
+      <div class="controls">
+        <div><kbd>W A S D</kbd>MOVE</div>
+        <div><kbd>SHIFT</kbd>SPRINT</div>
+        <div><kbd>SPACE</kbd>JUMP</div>
+        <div><kbd>MOUSE</kbd>LOOK / TAG</div>
+        <div><kbd>RMB</kbd>FOCUS AIM</div>
+        <div><kbd>R</kbd>RECHARGE</div>
+        <div><kbd>1 2 3</kbd>SWITCH GEAR</div>
+        <div><kbd>ESC</kbd>RELEASE MOUSE</div>
+      </div>
+    </div>
+
+    <div class="hintline" style="text-align:center;max-width:640px">
+      Two real players. No bots. Create a room, send the 5-letter code, and fight.
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <h2 id="resTitle">MATCH COMPLETE</h2>
+    <div class="sub" id="resSub">TIME EXPIRED</div>
+    <div class="final">
+      <div class="alpha">ALPHA<b id="resA">0</b></div>
+      <div class="bravo">BRAVO<b id="resB">0</b></div>
+    </div>
+    <div class="row">
+      <button id="btnBack" class="ghost">BACK TO LOBBY</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<!-- ===================== PANEL:END ===================== -->
