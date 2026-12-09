@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LIGHT TAG — 1v1 Online Arena</title>
-  <meta name="description" content="Light Tag: a two-player online first-person arena game. Create a room, share the code, and tag your friend in a detailed indoor arena.">
+  <title>LIGHT TAG — Orbital Arena Protocol</title>
+  <meta name="description" content="Light Tag: a two-player online first-person arena game. Create a session, share the code, and tag your friend in a detailed orbital training arena.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,129 +15,194 @@
   <div id="scanlines"></div>
   <div id="damage"></div>
 
-  <!-- HUD -->
+  <!-- ================= HUD ================= -->
   <div id="hud">
-    <div id="status">
-      <div><span class="dot" id="netdot"></span><span id="nettext">OFFLINE</span></div>
-      <div id="pingtext"></div>
+    <div id="statusline">
+      <span class="dot" id="netdot"></span><span id="nettext">OFFLINE</span><span id="pingtext"></span>
     </div>
 
-    <div id="topbar">
-      <div class="score alpha">
-        <div class="who">ALPHA / HOST</div>
-        <div class="val" id="scoreA">0</div>
+    <div id="scoreboard">
+      <div class="team alpha">
+        <div class="tag">ALPHA</div>
+        <div class="pts" id="scoreA">0</div>
       </div>
-      <div id="timer">
-        <div class="lab">MATCH TIME</div>
+      <div class="clockbox" id="clockbox">
         <div class="clock" id="clock">3:00</div>
+        <div class="clabel">MATCH TIME</div>
       </div>
-      <div class="score bravo">
-        <div class="who">BRAVO / GUEST</div>
-        <div class="val" id="scoreB">0</div>
+      <div class="team bravo">
+        <div class="tag">BRAVO</div>
+        <div class="pts" id="scoreB">0</div>
       </div>
+    </div>
+
+    <div id="motion">
+      <div class="mframe">
+        <canvas id="radar" width="168" height="168"></canvas>
+      </div>
+      <div class="mlabel">MOTION TRACKER</div>
+      <div id="hpstate">SHIELDS NOMINAL</div>
+      <div id="hpwrap">
+        <div id="hpbar"></div>
+        <div id="hpghost"></div>
+        <div class="ticks"></div>
+      </div>
+      <div id="hpnum">100</div>
+    </div>
+
+    <div id="weapon">
+      <div class="wtop"><span id="gearname">SPECTRA-9</span><span id="gearmode">HITSCAN BEAM</span></div>
+      <div class="wammo"><span id="ammonum">30</span><span id="ammomax">/30</span></div>
+      <div id="gearslots">
+        <div class="slot active" data-slot="0"><b>1</b>SPECTRA-9</div>
+        <div class="slot" data-slot="1"><b>2</b>HELIOS FLARE</div>
+        <div class="slot" data-slot="2"><b>3</b>NOVA SCATTER</div>
+      </div>
+      <div class="whint">LMB TAG &nbsp;·&nbsp; RMB FOCUS &nbsp;·&nbsp; R RECHARGE</div>
     </div>
 
     <div id="killfeed"></div>
 
-    <div id="vitals">
-      <div class="row"><span>SHIELD INTEGRITY</span><span id="hpstate">NOMINAL</span></div>
-      <div id="hpwrap"><div id="hpbar"></div><div id="hpghost"></div></div>
-      <div id="hpnum">100 / 100</div>
+    <div id="crosshair">
+      <i class="h" id="chL"></i><i class="h" id="chR"></i><i class="v" id="chT"></i><i class="v" id="chB"></i><i class="dot"></i>
     </div>
-
-    <div id="gearlist">
-      <div class="slot active" data-slot="0"><span class="key">1</span>SPECTRA-9</div>
-      <div class="slot" data-slot="1"><span class="key">2</span>HELIOS FLARE</div>
-      <div class="slot" data-slot="2"><span class="key">3</span>NOVA SCATTER</div>
-    </div>
-
-    <div id="gear">
-      <div class="name" id="gearname">SPECTRA-9 PULSE</div>
-      <div class="mode" id="gearmode">HITSCAN BEAM</div>
-      <div class="charge" id="gearcharge"></div>
-      <div class="hint">LMB TAG &nbsp;·&nbsp; RMB FOCUS &nbsp;·&nbsp; R RECHARGE</div>
-    </div>
-
     <div id="hitmarker"></div>
     <div id="lockmsg">CLICK TO CAPTURE MOUSE · HOLD LEFT BUTTON TO LOOK</div>
   </div>
 
-  <div id="crosshair">
-    <i class="h" id="chL"></i><i class="h" id="chR"></i><i class="v" id="chT"></i><i class="v" id="chB"></i><i class="dot"></i>
-  </div>
-
-  <!-- MENU -->
-  <div id="menu">
-    <div class="brand">
+  <!-- ================= LOADING ================= -->
+  <div id="loading">
+    <div class="lstar"></div>
+    <div class="lring"><span></span><span></span><span></span></div>
+    <div class="lbrand">
       <h1>LIGHT<span>TAG</span></h1>
-      <p>1 V 1 · ONLINE · ARENA</p>
+      <p>ORBITAL ARENA PROTOCOL</p>
     </div>
-
-    <div class="card">
-      <div id="lobby">
-        <div class="field">
-          <label>CALLSIGN</label>
-          <input type="text" id="callsign" maxlength="10" value="OPERATIVE" spellcheck="false" autocomplete="off">
-        </div>
-
-        <div class="actions">
-          <button id="btnCreate" class="primary">CREATE ROOM</button>
-          <button id="btnJoin">JOIN ROOM</button>
-        </div>
-
-        <div id="joinrow">
-          <input type="text" id="codeInput" maxlength="5" placeholder="CODE" spellcheck="false" autocomplete="off">
-          <button id="btnConnect">CONNECT</button>
-        </div>
-
-        <div id="loadtext">WARMING UP RENDERER…</div>
-        <div id="loadbar"><i></i></div>
-        <div id="connstatus"><span class="spinner" id="spinner" style="display:none"></span><span id="connmsg"></span></div>
-      </div>
-
-      <div id="roompanel">
-        <div class="codebox">
-          <div>
-            <div class="lab">ROOM CODE — SEND THIS TO YOUR FRIEND</div>
-            <div class="code" id="roomcode">-----</div>
-          </div>
-          <button class="ghost" id="btnCopy">COPY</button>
-        </div>
-        <p class="hintline">Wait here. The match starts the moment your friend connects.</p>
-        <div id="connstatus2"><span class="spinner"></span><span id="connmsg2">WAITING FOR OPPONENT…</span></div>
-        <div class="hr"></div>
-        <button class="ghost" id="btnCancel">CANCEL ROOM</button>
-      </div>
-
-      <div class="hr"></div>
-      <div class="controls">
-        <div><kbd>W A S D</kbd>MOVE</div>
-        <div><kbd>SHIFT</kbd>SPRINT</div>
-        <div><kbd>SPACE</kbd>JUMP</div>
-        <div><kbd>MOUSE</kbd>LOOK / TAG</div>
-        <div><kbd>RMB</kbd>FOCUS AIM</div>
-        <div><kbd>R</kbd>RECHARGE</div>
-        <div><kbd>1 2 3</kbd>SWITCH GEAR</div>
-        <div><kbd>ESC</kbd>RELEASE MOUSE</div>
-      </div>
-    </div>
-
-    <div class="hintline" style="text-align:center;max-width:640px">
-      Two real players. No bots. Create a room, send the 5-letter code, and fight.
-    </div>
+    <div class="lbar"><i></i></div>
+    <div class="lrow"><span id="loadpct">0%</span><span id="loadtext">INITIALIZING SYSTEMS</span></div>
+    <div class="ltip" id="loadtip">TIP: SPRINT FIRST, THEN AIM. YOUR BEAM IS WIDE WHEN YOU MOVE.</div>
+    <div class="lfoot">VANGUARD COMMAND &nbsp;·&nbsp; TACTICAL SIMULATION &nbsp;·&nbsp; BUILD 1.1</div>
   </div>
 
-  <!-- RESULTS -->
+  <!-- ================= TITLE ================= -->
+  <div id="title" class="hidden">
+    <div class="tsky"></div>
+    <div class="thalo"></div>
+    <div class="tbrand">
+      <h1>LIGHT<span>TAG</span></h1>
+      <p>ORBITAL ARENA PROTOCOL</p>
+    </div>
+    <button id="btnTitle" class="tprompt">INITIALIZE</button>
+    <div class="tfoot">TWO OPERATIVES &nbsp;·&nbsp; DIRECT LINK &nbsp;·&nbsp; NO BOTS</div>
+  </div>
+
+  <!-- ================= MAIN MENU ================= -->
+  <div id="menu" class="hidden">
+    <div class="msky"></div>
+    <div class="mhalo"></div>
+    <div class="mgrid"></div>
+
+    <header class="menuhead">
+      <div class="mlogo">LIGHT<span>TAG</span><em>ORBITAL ARENA</em></div>
+      <div class="mprofile">
+        <span class="plabel">SERVICE TAG</span>
+        <span id="profName">OPERATIVE</span>
+        <span class="plink" id="menuLink">OFFLINE</span>
+      </div>
+    </header>
+
+    <div class="menubody">
+      <nav class="mnav">
+        <button class="mitem on" data-view="session"><i></i>MULTIPLAYER</button>
+        <button class="mitem" data-view="briefing"><i></i>BRIEFING</button>
+        <button class="mitem" data-view="settings"><i></i>SETTINGS</button>
+      </nav>
+
+      <div class="mpanels">
+        <section class="mpanel on" id="panel-session">
+          <h2>MULTIPLAYER</h2>
+          <p class="msub">TWO OPERATIVES &nbsp;·&nbsp; ONE ARENA &nbsp;·&nbsp; NO BOTS</p>
+
+          <div id="sessionIdle">
+            <label class="fl">CALLSIGN</label>
+            <input id="callsign" type="text" maxlength="10" value="OPERATIVE" spellcheck="false" autocomplete="off">
+            <div class="mbtns">
+              <button id="btnCreate" class="mbtn primary">CREATE SESSION</button>
+              <button id="btnJoin" class="mbtn">JOIN SESSION</button>
+            </div>
+            <div id="joinrow" class="joinrow">
+              <input id="codeInput" type="text" maxlength="5" placeholder="CODE" spellcheck="false" autocomplete="off">
+              <button id="btnConnect" class="mbtn small">LINK</button>
+            </div>
+            <div class="sstatus"><span id="connmsg"></span></div>
+          </div>
+
+          <div id="sessionCard">
+            <div class="codewrap">
+              <div class="cl">SESSION CODE</div>
+              <div class="code" id="roomcode">-----</div>
+              <button id="btnCopy" class="mbtn tiny">COPY</button>
+            </div>
+            <div class="slots">
+              <div class="slot" id="slotAlpha"><span class="sicon"></span><span class="sname">ALPHA</span><span class="sstate" id="stateAlpha">YOU</span></div>
+              <div class="slot empty" id="slotBravo"><span class="sicon"></span><span class="sname">BRAVO</span><span class="sstate" id="stateBravo">WAITING</span></div>
+            </div>
+            <div class="sstatus"><span class="spinner" id="spinner"></span><span id="connmsg2">RESERVING SESSION CODE…</span></div>
+            <button id="btnCancel" class="mbtn tiny ghost">CANCEL SESSION</button>
+          </div>
+        </section>
+
+        <section class="mpanel" id="panel-briefing">
+          <h2>BRIEFING</h2>
+          <p class="msub">CONTROLS AND EQUIPMENT</p>
+          <div class="controls">
+            <div><kbd>W A S D</kbd>MOVE</div>
+            <div><kbd>MOUSE</kbd>LOOK</div>
+            <div><kbd>LMB</kbd>TAG</div>
+            <div><kbd>RMB</kbd>FOCUS AIM</div>
+            <div><kbd>R</kbd>RECHARGE</div>
+            <div><kbd>SPACE</kbd>JUMP</div>
+            <div><kbd>SHIFT</kbd>SPRINT</div>
+            <div><kbd>1 2 3</kbd>SWITCH GEAR</div>
+            <div><kbd>ESC</kbd>RELEASE MOUSE</div>
+          </div>
+          <div class="gearlist">
+            <div class="gearrow"><b>1</b><span class="gn">SPECTRA-9 PULSE</span><span class="gd">Fast cyan beam. 30 charges. Small spread.</span></div>
+            <div class="gearrow"><b>2</b><span class="gn">HELIOS FLARE</span><span class="gd">Amber bolt with a splash tag. 8 charges.</span></div>
+            <div class="gearrow"><b>3</b><span class="gn">NOVA SCATTER</span><span class="gd">Wide violet emitter. 7 pellets. Short range.</span></div>
+          </div>
+          <p class="hintline">Sector 7 arena: central hall, operations room, storage wing, ready room with stairs, south lobby. First tag is worth 5 points. A tag-out is worth 100 and the tagged operative redeploys in 3 seconds.</p>
+        </section>
+
+        <section class="mpanel" id="panel-settings">
+          <h2>SETTINGS</h2>
+          <p class="msub">LOOK CONTROLS</p>
+          <label class="fl">MOUSE SENSITIVITY &nbsp;<span id="sensVal">1.00</span></label>
+          <input id="sensRange" type="range" min="40" max="200" step="5" value="100">
+          <p class="hintline">Lower this if the view turns too fast. The change takes effect immediately.</p>
+          <div class="hintline dim">Field of view: 76° · focus aim 54°<br>Render: WebGL · shadow map 2048</div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="menufoot">
+      <span>BUILD 1.1 &nbsp;·&nbsp; VANGUARD COMMAND</span>
+      <span id="footstatus">OFFLINE</span>
+      <span>WASD &nbsp; SHIFT &nbsp; SPACE &nbsp; 1 2 3 &nbsp; R</span>
+    </footer>
+  </div>
+
+  <!-- ================= POST GAME ================= -->
   <div id="results">
-    <h2 id="resTitle">MATCH COMPLETE</h2>
-    <div class="sub" id="resSub">TIME EXPIRED</div>
-    <div class="final">
-      <div class="alpha">ALPHA<b id="resA">0</b></div>
-      <div class="bravo">BRAVO<b id="resB">0</b></div>
-    </div>
-    <div class="row">
-      <button id="btnBack" class="ghost">BACK TO LOBBY</button>
-    </div>
+    <div class="rkicker">POST-GAME REPORT</div>
+    <h2 id="resTitle">VICTORY</h2>
+    <div class="sub" id="resSub">MATCH COMPLETE</div>
+    <table class="rtable">
+      <tr><th>FIRE TEAM</th><th>SCORE</th></tr>
+      <tr class="alpha"><td>ALPHA</td><td id="resA">0</td></tr>
+      <tr class="bravo"><td>BRAVO</td><td id="resB">0</td></tr>
+    </table>
+    <button id="btnBack" class="mbtn">RETURN TO MENU</button>
   </div>
 
   <div id="toast"></div>

@@ -1,7 +1,12 @@
 # LIGHT TAG — 1v1 Online Arena
 
 A two-player online first-person arena game for the browser. Two real people join the same
-room, share a 5-letter code, and tag each other out with fictional light-tag gear.
+session, share a 5-letter code, and tag each other out with fictional light-tag gear.
+
+The presentation is built like a big console arena shooter: a boot loading screen with a
+progress readout and rotating tips, a title card, a command menu with MULTIPLAYER, BRIEFING
+and SETTINGS panels, a two-slot fire team session lobby, a motion-tracker HUD, and a post-game
+report. All names, factions and gear are original.
 
 **Play it here: https://thecodersnook.github.io/1von/**
 
@@ -11,10 +16,10 @@ No install, no account, no API keys. Open the link on two computers and play.
 
 ## How to play online
 
-1. Player 1 opens the link and clicks **CREATE ROOM**. A 5-letter room code appears.
+1. Player 1 opens the link, clicks **INITIALIZE**, then **CREATE SESSION**. A 5-letter session code appears.
 2. Player 1 sends the code to Player 2.
-3. Player 2 opens the same link, clicks **JOIN ROOM**, types the code, and clicks **CONNECT**.
-4. The match starts as soon as both players are connected. Click the arena to capture the mouse.
+3. Player 2 opens the same link, clicks **INITIALIZE**, then **JOIN SESSION**, types the code, and clicks **CONNECT**.
+4. The match starts as soon as the BRAVO slot shows LINKED. Click the arena to capture the mouse.
 
 The host is the authority: it owns health, score, the match clock and hit detection. Every
 shot, pose, hit and respawn travels over a WebRTC data channel (PeerJS), so both players see

@@ -111,9 +111,14 @@
     hud: $('hud'),
     crosshair: $('crosshair'),
     chL: $('chL'), chR: $('chR'), chT: $('chT'), chB: $('chB'),
+    loading: $('loading'),
+    loadpct: $('loadpct'),
+    loadtip: $('loadtip'),
+    title: $('title'),
+    btnTitle: $('btnTitle'),
     menu: $('menu'),
-    lobby: $('lobby'),
-    roompanel: $('roompanel'),
+    lobby: $('sessionIdle'),
+    roompanel: $('sessionCard'),
     callsign: $('callsign'),
     btnCreate: $('btnCreate'),
     btnJoin: $('btnJoin'),
@@ -127,11 +132,11 @@
     connmsg2: $('connmsg2'),
     spinner: $('spinner'),
     loadtext: $('loadtext'),
-    loadbar: $('loadbar').querySelector('i'),
+    loadbar: document.querySelector('#loading .lbar i'),
     scoreA: $('scoreA'),
     scoreB: $('scoreB'),
     clock: $('clock'),
-    timer: $('timer'),
+    clockbox: $('clockbox'),
     hpbar: $('hpbar'),
     hpghost: $('hpghost'),
     hpnum: $('hpnum'),
@@ -142,8 +147,10 @@
     pingtext: $('pingtext'),
     gearname: $('gearname'),
     gearmode: $('gearmode'),
-    gearcharge: $('gearcharge'),
-    gearlist: document.querySelectorAll('#gearlist .slot'),
+    ammonum: $('ammonum'),
+    ammomax: $('ammomax'),
+    gearlist: document.querySelectorAll('#gearslots .slot'),
+    radar: $('radar'),
     killfeed: $('killfeed'),
     hitmarker: $('hitmarker'),
     lockmsg: $('lockmsg'),
@@ -155,7 +162,16 @@
     resB: $('resB'),
     btnBack: $('btnBack'),
     toast: $('toast'),
-    vignette: $('vignette')
+    vignette: $('vignette'),
+    profName: $('profName'),
+    menuLink: $('menuLink'),
+    footstatus: $('footstatus'),
+    stateAlpha: $('stateAlpha'),
+    stateBravo: $('stateBravo'),
+    slotAlpha: $('slotAlpha'),
+    slotBravo: $('slotBravo'),
+    sensRange: $('sensRange'),
+    sensVal: $('sensVal')
   };
 
   /* ------------------------------------------------------------------- state */
@@ -185,7 +201,8 @@
     pitch: 0,
     firing: false,
     aiming: false,
-    mouseDown: false
+    mouseDown: false,
+    sens: 1
   };
 
   var local = {
@@ -1547,7 +1564,7 @@
 
     document.addEventListener('mousemove', function (e) {
       if (!state.pointerLocked && !dragLook) return;
-      var sens = input.aiming ? 0.0011 : 0.0019;
+      var sens = (input.aiming ? 0.0011 : 0.0019) * (input.sens || 1);
       var dx = e.movementX || 0;
       var dy = e.movementY || 0;
       input.yaw -= dx * sens;
@@ -1891,38 +1908,86 @@
       updateHud.lastHp = hp;
       el.hpbar.style.width = hp + '%';
       el.hpghost.style.width = hp + '%';
-      el.hpnum.textContent = hp + ' / 100';
+      el.hpnum.textContent = hp;
       el.hpbar.className = hp > 60 ? '' : (hp > 30 ? 'mid' : 'low');
-      el.hpstate.textContent = hp > 60 ? 'NOMINAL' : (hp > 30 ? 'COMPROMISED' : 'CRITICAL');
+      el.hpstate.textContent = hp > 60 ? 'SHIELDS NOMINAL' : (hp > 30 ? 'SHIELDS COMPROMISED' : 'SHIELDS CRITICAL');
     }
 
     el.scoreA.textContent = game.scores.alpha;
     el.scoreB.textContent = game.scores.bravo;
     el.clock.textContent = fmtClock(game.timeLeft);
-    el.timer.classList.toggle('low', game.timeLeft <= 30);
+    el.clockbox.classList.toggle('low', game.timeLeft <= 30);
 
     var w = WEAPONS[local.weapon];
     if (force || gearKey !== local.weapon) {
       gearKey = local.weapon;
-      el.gearname.textContent = w.name;
+      el.gearname.textContent = w.name.replace(' PULSE', '');
       el.gearname.style.color = w.css;
       el.gearmode.textContent = w.mode;
-      var pips = '';
-      for (var i = 0; i < w.mag; i++) pips += '<i class="pip' + (i < local.ammo[local.weapon] ? ' full' : '') + '"></i>';
-      el.gearcharge.innerHTML = pips;
       for (var s = 0; s < el.gearlist.length; s++) el.gearlist[s].classList.toggle('active', s === local.weapon);
-    } else {
-      var pips2 = el.gearcharge.children;
-      for (var j = 0; j < pips2.length; j++) pips2[j].className = 'pip' + (j < local.ammo[local.weapon] ? ' full' : '');
     }
+    el.ammonum.textContent = local.ammo[local.weapon];
+    el.ammomax.textContent = '/' + w.mag;
 
     var crossOn = state.pointerLocked && state.mode === 'playing' && local.alive;
     el.crosshair.classList.toggle('on', crossOn);
     var gap = 4 + currentSpread() * 420;
-    el.chL.style.left = (-gap - 9) + 'px'; el.chL.style.top = '-0.75px';
-    el.chR.style.left = gap + 'px'; el.chR.style.top = '-0.75px';
-    el.chT.style.top = (-gap - 9) + 'px'; el.chT.style.left = '-0.75px';
-    el.chB.style.top = gap + 'px'; el.chB.style.left = '-0.75px';
+    el.chL.style.left = (-gap - 9) + 'px'; el.chL.style.top = '-1px';
+    el.chR.style.left = gap + 'px'; el.chR.style.top = '-1px';
+    el.chT.style.top = (-gap - 9) + 'px'; el.chT.style.left = '-1px';
+    el.chB.style.top = gap + 'px'; el.chB.style.left = '-1px';
+
+    drawRadar(performance.now());
+  }
+
+  var radarLast = 0;
+  function drawRadar(now) {
+    if (!el.radar || now - radarLast < 90) return;
+    radarLast = now;
+    var c = el.radar, g = c.getContext('2d');
+    if (!g) return;
+    var W = c.width, H = c.height, cx = W / 2, cy = H / 2, R = W * 0.42;
+    g.clearRect(0, 0, W, H);
+    g.save();
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+    g.fillStyle = 'rgba(9, 30, 40, 0.5)';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(111, 230, 255, 0.16)';
+    g.lineWidth = 1;
+    [0.34, 0.67, 1].forEach(function (k) {
+      g.beginPath(); g.arc(cx, cy, R * k, 0, Math.PI * 2); g.stroke();
+    });
+    g.beginPath();
+    g.moveTo(cx - R, cy); g.lineTo(cx + R, cy);
+    g.moveTo(cx, cy - R); g.lineTo(cx, cy + R);
+    g.stroke();
+    var ang = (now * 0.0009) % (Math.PI * 2);
+    var grad = g.createLinearGradient(cx, cy, cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+    grad.addColorStop(0, 'rgba(111, 230, 255, 0.4)');
+    grad.addColorStop(1, 'rgba(111, 230, 255, 0)');
+    g.strokeStyle = grad; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); g.stroke();
+
+    if (state.connected && remote.alive) {
+      var dx = remote.pos.x - local.pos.x;
+      var dz = remote.pos.z - local.pos.z;
+      var fwd = -dx * Math.sin(input.yaw) - dz * Math.cos(input.yaw);
+      var right = dx * Math.cos(input.yaw) - dz * Math.sin(input.yaw);
+      var range = 36;
+      var bx = cx + (right / range) * R;
+      var by = cy - (fwd / range) * R;
+      var col = TEAM[remote.side].css;
+      g.beginPath(); g.arc(bx, by, 4.5, 0, Math.PI * 2);
+      g.fillStyle = col; g.fill();
+      g.beginPath(); g.arc(bx, by, 9, 0, Math.PI * 2);
+      g.strokeStyle = col; g.lineWidth = 1; g.globalAlpha = 0.6; g.stroke(); g.globalAlpha = 1;
+    }
+    g.restore();
+
+    g.fillStyle = 'rgba(235, 250, 255, 0.9)';
+    g.beginPath();
+    g.moveTo(cx, cy - 6); g.lineTo(cx + 5, cy + 5); g.lineTo(cx, cy + 2); g.lineTo(cx - 5, cy + 5);
+    g.closePath(); g.fill();
   }
 
   function setNet(stateText, live, pingText) {
@@ -1930,18 +1995,55 @@
     el.nettext.textContent = stateText;
     el.netdot.className = 'dot' + (live ? ' live' : (stateText === 'LINKING' ? ' warn' : ''));
     el.pingtext.textContent = pingText || '';
+    if (el.menuLink) {
+      el.menuLink.textContent = stateText;
+      el.menuLink.className = 'plink' + (live ? '' : ' off');
+    }
+    if (el.footstatus) el.footstatus.textContent = stateText;
   }
 
   function showScreen(name) {
+    el.loading.classList.toggle('hidden', name !== 'loading');
+    el.title.classList.toggle('hidden', name !== 'title');
     el.menu.classList.toggle('hidden', name !== 'menu');
     el.hud.classList.toggle('on', name === 'game');
     el.results.classList.toggle('on', name === 'results');
     el.lockmsg.classList.toggle('on', name === 'game' && !state.pointerLocked);
+    if (name !== 'game' && weaponModels.length) {
+      for (var i = 0; i < weaponModels.length; i++) weaponModels[i].visible = false;
+    }
   }
 
   function setLoad(pct, text) {
-    el.loadbar.style.width = Math.max(4, Math.min(100, pct)) + '%';
+    var p = Math.max(3, Math.min(100, pct));
+    if (el.loadbar) el.loadbar.style.width = p + '%';
+    if (el.loadpct) el.loadpct.textContent = Math.round(p) + '%';
     if (text) el.loadtext.textContent = text;
+  }
+
+  var LOAD_TIPS = [
+    'TIP: SPRINT FIRST, THEN AIM. YOUR BEAM IS WIDE WHEN YOU MOVE.',
+    'TIP: SHIELDS DO NOT REGENERATE. USE THE CRATES FOR COVER.',
+    'TIP: THE READY ROOM STAIRS LEAD TO A MEZZANINE THAT OVERLOOKS THE HALL.',
+    'TIP: THE MOTION TRACKER SHOWS THE OTHER OPERATIVE WITHIN 36 METRES.',
+    'TIP: HELIOS FLARE TAGS A SMALL AREA. AIM AT THE FLOOR BESIDE COVER.',
+    'TIP: A TAG-OUT IS WORTH 100 POINTS. EVERY HIT IS WORTH 5.'
+  ];
+  var loadTipTimer = null;
+  var loadTipIndex = 0;
+
+  function startLoadTips() {
+    stopLoadTips();
+    loadTipIndex = Math.floor(Math.random() * LOAD_TIPS.length);
+    if (el.loadtip) el.loadtip.textContent = LOAD_TIPS[loadTipIndex];
+    loadTipTimer = setInterval(function () {
+      loadTipIndex = (loadTipIndex + 1) % LOAD_TIPS.length;
+      if (el.loadtip) el.loadtip.textContent = LOAD_TIPS[loadTipIndex];
+    }, 4200);
+  }
+
+  function stopLoadTips() {
+    if (loadTipTimer) { clearInterval(loadTipTimer); loadTipTimer = null; }
   }
 
   /* -------------------------------------------------------------- networking */
@@ -1980,11 +2082,15 @@
     game.health = { alpha: 100, bravo: 100 };
     prepRemoteForSide();
 
+    showScreen('menu');
     el.lobby.classList.add('hidden');
     el.roompanel.classList.add('on');
     el.spinner.style.display = 'inline-block';
     el.roomcode.textContent = '·····';
-    setConnMessage('RESERVING A ROOM CODE…');
+    if (el.stateAlpha) el.stateAlpha.textContent = 'YOU · READY';
+    if (el.stateBravo) el.stateBravo.textContent = 'WAITING';
+    if (el.slotBravo) el.slotBravo.classList.add('empty');
+    setConnMessage('RESERVING SESSION CODE…');
     setNet('LINKING', false, '');
 
     var attempt = 0;
@@ -1998,8 +2104,8 @@
         state.peer = peer;
         state.roomCode = code;
         el.roomcode.textContent = code;
-        setConnMessage('WAITING FOR OPPONENT…');
-        setNet('WAITING', false, '');
+        setConnMessage('AWAITING SECOND OPERATIVE…');
+        setNet('AWAITING LINK', false, '');
         peer.on('connection', function (conn) {
           if (state.conn && state.conn.open) { try { conn.close(); } catch (e) {} return; }
           acceptConnection(conn, true);
@@ -2026,16 +2132,22 @@
   function joinRoom(code) {
     if (!state.assetsLoaded) { showToast('STILL LOADING'); return; }
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length !== 5) { setConnMessage('ENTER THE 5-CHARACTER ROOM CODE'); return; }
+    if (code.length !== 5) { setConnMessage('ENTER THE 5-CHARACTER SESSION CODE'); return; }
     if (state.peer) { try { state.peer.destroy(); } catch (e) {} }
     state.role = 'guest';
     state.localSide = 'bravo';
     state.remoteSide = 'alpha';
     prepRemoteForSide();
     state.mode = 'connecting';
+    showScreen('menu');
+    el.lobby.classList.add('hidden');
+    el.roompanel.classList.add('on');
+    el.roomcode.textContent = code;
+    if (el.stateAlpha) el.stateAlpha.textContent = 'HOST';
+    if (el.stateBravo) { el.stateBravo.textContent = 'YOU · LINKING'; el.slotBravo.classList.remove('empty'); }
     el.spinner.style.display = 'inline-block';
     el.btnConnect.disabled = true;
-    setConnMessage('LINKING TO ROOM ' + code + '…');
+    setConnMessage('LINKING TO SESSION ' + code + '…');
     setNet('LINKING', false, '');
 
     var peer = new Peer(null, { debug: 0 });
@@ -2048,7 +2160,7 @@
       acceptConnection(conn, false);
       setTimeout(function () {
         if (!state.connected) {
-          setConnMessage('NO ANSWER FROM ROOM ' + code + '. CHECK THE CODE AND ASK THE HOST TO CREATE A NEW ROOM.');
+          setConnMessage('NO ANSWER FROM SESSION ' + code + '. CHECK THE CODE AND ASK THE HOST TO CREATE A NEW SESSION.');
           setNet('OFFLINE', false, '');
           el.btnConnect.disabled = false;
           el.spinner.style.display = 'none';
@@ -2076,8 +2188,10 @@
     conn.on('open', function () {
       state.connected = true;
       el.spinner.style.display = 'none';
-      setConnMessage('CONNECTED');
-      setNet(asHost ? 'HOST · LINK UP' : 'GUEST · LINK UP', true, '');
+      setConnMessage('FIRE TEAM ASSEMBLED');
+      setNet(asHost ? 'HOST · LINKED' : 'GUEST · LINKED', true, '');
+      if (el.stateBravo && asHost) { el.stateBravo.textContent = 'LINKED'; el.slotBravo.classList.remove('empty'); }
+      if (el.stateAlpha && !asHost) el.stateAlpha.textContent = 'LINKED';
       send({ t: 'hello', name: callsign(), side: state.localSide });
       if (asHost) {
         setTimeout(function () {
@@ -2098,7 +2212,7 @@
     if (state.mode === 'playing') {
       game.running = false;
       state.mode = 'ended';
-      showResults('SIGNAL LOST', 'YOUR OPPONENT LEFT THE ARENA', game.scores.alpha, game.scores.bravo);
+      showResults(null, 'SIGNAL LOST — OPPONENT LEFT THE ARENA');
       if (document.pointerLockElement) document.exitPointerLock();
     } else if (state.mode === 'waiting' || state.mode === 'connecting') {
       state.mode = 'lobby';
@@ -2106,7 +2220,7 @@
       el.lobby.classList.remove('hidden');
       el.roompanel.classList.remove('on');
       el.spinner.style.display = 'none';
-      setConnMessage('CONNECTION CLOSED. TRY AGAIN.');
+      setConnMessage('LINK CLOSED. TRY AGAIN.');
     }
   }
 
@@ -2255,9 +2369,9 @@
     game.running = false;
     state.mode = 'ended';
     var a = game.scores.alpha, b = game.scores.bravo;
-    var title = a === b ? 'DRAW' : (a > b ? 'ALPHA WINS' : 'BRAVO WINS');
-    send({ t: 'end', a: a, b: b, title: title });
-    showResults(title, 'MATCH TIME EXPIRED', a, b);
+    var winner = a === b ? 'draw' : (a > b ? 'alpha' : 'bravo');
+    send({ t: 'end', a: a, b: b, winner: winner });
+    showResults(winner, 'MATCH TIME EXPIRED');
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
@@ -2267,15 +2381,27 @@
     state.mode = 'ended';
     game.scores.alpha = msg.a;
     game.scores.bravo = msg.b;
-    showResults(msg.title || 'MATCH COMPLETE', 'MATCH TIME EXPIRED', msg.a, msg.b);
+    showResults(msg.winner || (msg.a === msg.b ? 'draw' : (msg.a > msg.b ? 'alpha' : 'bravo')), 'MATCH TIME EXPIRED');
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
-  function showResults(title, sub, a, b) {
-    el.resTitle.textContent = title;
-    el.resSub.textContent = sub;
-    el.resA.textContent = a;
-    el.resB.textContent = b;
+  function showResults(winner, sub) {
+    var head = 'MATCH OVER';
+    var colour = '#f2fbff';
+    if (winner === 'draw') head = 'DRAW';
+    else if (winner) {
+      var won = winner === state.localSide;
+      head = won ? 'VICTORY' : 'DEFEAT';
+      colour = won ? '#9ef2ff' : '#ff8d86';
+    } else {
+      head = 'LINK LOST';
+      colour = '#ffc568';
+    }
+    el.resTitle.textContent = head;
+    el.resTitle.style.color = colour;
+    el.resSub.textContent = sub || 'MATCH COMPLETE';
+    el.resA.textContent = game.scores.alpha;
+    el.resB.textContent = game.scores.bravo;
     showScreen('results');
     updateHud(true);
   }
@@ -2627,34 +2753,38 @@
     local.pos.set(SPAWNS.alpha.x, 0, SPAWNS.alpha.z);
     input.yaw = SPAWNS.alpha.yaw;
     camera.position.set(local.pos.x, local.pos.y + CFG.eyeHeight, local.pos.z);
-    setLoad(4, 'LOADING PBR TEXTURES…');
+    showScreen('loading');
+    startLoadTips();
+    setLoad(4, 'INITIALIZING SYSTEMS');
     el.btnCreate.disabled = true;
     el.btnJoin.disabled = true;
     el.btnConnect.disabled = true;
 
     loadAllTextures(function (done, total) {
-      setLoad(4 + (done / total) * 44, 'PBR TEXTURES ' + done + ' / ' + total);
+      setLoad(4 + (done / total) * 44, 'LOADING MATERIALS ' + done + ' / ' + total);
     }).then(function (tex) {
-      setLoad(50, 'BUILDING THE ARENA…');
+      setLoad(50, 'BUILDING SECTOR 7 ARENA');
       buildArena(tex);
       buildWeapons();
-      setLoad(62, 'LOADING CHARACTER MODELS…');
+      setLoad(62, 'DEPLOYING OPERATIVE MODELS');
       return Promise.all([loadGLB(ASSETS.characters.alpha), loadGLB(ASSETS.characters.bravo)]);
     }).then(function (models) {
       avatarRig.alpha = models[0];
       avatarRig.bravo = models[1];
-      setLoad(88, 'PREPARING OPERATIVES…');
+      setLoad(88, 'CALIBRATING SIMULATION');
       buildRemoteAvatar();
       state.assetsLoaded = true;
       el.btnCreate.disabled = false;
       el.btnJoin.disabled = false;
       el.btnConnect.disabled = false;
-      setLoad(100, 'READY — CREATE OR JOIN A ROOM');
+      setLoad(100, 'SYSTEMS READY');
       setNet('OFFLINE', false, '');
       setConnMessage('');
       loadGLB(ASSETS.furniture).then(placeFurniture);
       clock.getDelta();
       animate();
+      stopLoadTips();
+      setTimeout(function () { showScreen('title'); }, 320);
       if (!avatarRig.alpha || !avatarRig.bravo) {
         console.warn('A character model failed to load; using the procedural fallback.');
       }
@@ -2706,6 +2836,9 @@
     el.roomcode.textContent = '-----';
     el.btnConnect.disabled = false;
     el.spinner.style.display = 'none';
+    if (el.stateAlpha) el.stateAlpha.textContent = 'YOU';
+    if (el.stateBravo) el.stateBravo.textContent = 'WAITING';
+    if (el.slotBravo) el.slotBravo.classList.add('empty');
     setConnMessage('');
     setNet('OFFLINE', false, '');
     el.killfeed.innerHTML = '';
@@ -2746,6 +2879,41 @@
     if (state.mode === 'playing' && !state.pointerLocked) requestLock();
   });
 
+  if (el.btnTitle) {
+    el.btnTitle.addEventListener('click', function () {
+      showScreen('menu');
+      showToast('SELECT MULTIPLAYER TO DEPLOY');
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.mitem'), function (item) {
+    item.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.mitem'), function (i) { i.classList.remove('on'); });
+      item.classList.add('on');
+      var view = item.getAttribute('data-view');
+      Array.prototype.forEach.call(document.querySelectorAll('.mpanel'), function (p) {
+        p.classList.toggle('on', p.id === 'panel-' + view);
+      });
+    });
+  });
+
+  if (el.sensRange) {
+    el.sensRange.addEventListener('input', function () {
+      input.sens = Math.max(0.4, parseFloat(el.sensRange.value) / 100);
+      if (el.sensVal) el.sensVal.textContent = input.sens.toFixed(2);
+    });
+  }
+
+  if (el.callsign) {
+    el.callsign.addEventListener('input', function () {
+      if (el.profName) el.profName.textContent = callsign();
+    });
+    el.callsign.addEventListener('blur', function () {
+      el.callsign.value = callsign();
+      if (el.profName) el.profName.textContent = callsign();
+    });
+  }
+
   // small read-only window into the simulation (handy for debugging / testing)
   window.__LIGHTTAG = {
     state: state, local: local, remote: remote, game: game, input: input, weapons: WEAPONS,
@@ -2757,7 +2925,7 @@
     get assets() { return { alpha: !!avatarRig.alpha, bravo: !!avatarRig.bravo }; }
   };
 
-  el.loadtext.textContent = 'WARMING UP RENDERER…';
+  setLoad(2, 'WARMING UP RENDERER');
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', startBoot);
