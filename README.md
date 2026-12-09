@@ -25,6 +25,15 @@ The host is the authority: it owns health, score, the match clock and hit detect
 shot, pose, hit and respawn travels over a WebRTC data channel (PeerJS), so both players see
 the same match state.
 
+## Safe play and privacy
+
+There is no account, no database and no game server. Your browser links straight to the other
+player with WebRTC, which means the other player can see your IP address. Do not put your real
+name in the callsign and do not share a session code in public. Before you create a session the
+menu shows this note. Inside a match, open the pause menu (`Esc`) and press **REPORT &
+BLOCK PLAYER** to close the link at once. That report is saved on your own device only, because
+there is no server to send it to.
+
 ## Solo training
 
 No second player is needed. On the MULTIPLAYER panel pick `RECRUIT`, `VETERAN` or `ELITE`
@@ -45,7 +54,7 @@ and rules are the same as online play.
 | `Space` | Jump |
 | `Shift` | Sprint |
 | `1` `2` `3` or mouse wheel | Switch gear |
-| `Esc` | Release the mouse |
+| `Esc` or `P` | Pause the match, or release the mouse |
 
 ## Gear
 
@@ -57,6 +66,18 @@ and rules are the same as online play.
 
 Each hit adds 5 points. A tag-out adds 100 points and the tagged player redeploys after
 3 seconds. The match lasts 3 minutes.
+
+## Settings that are saved
+
+Mouse sensitivity, your callsign and the simulant difficulty are kept in this browser
+(`localStorage`) and load again on the next visit. Sensitivity can be changed in the menu or in
+the pause menu, and the change applies at once.
+
+## Pause
+
+`Esc` or `P` pauses a match. The match clock stops on both machines, because the host sends a
+pause message to the guest. The pause menu offers RESUME MATCH, a sensitivity slider, REPORT &
+BLOCK PLAYER, and QUIT TO MENU.
 
 ## Effects and physics
 
@@ -75,8 +96,10 @@ a ready room with a walkable mezzanine and stairs, and a south lobby. It contain
 walls, metal doors, wooden crates, windows, structural beams, desks, lockers, shelving,
 barrels, benches, planters and a sofa.
 
-The whole scene is built from real PBR textures and real GLB models loaded from public HTTPS
-CDNs.
+The whole scene is built from real PBR textures and real GLB models. Every file is served from
+this repository under `assets/`, so the game does not depend on a third-party CDN. If a file
+still fails to load, the loading screen lists it and offers a RETRY button instead of leaving a
+blank room. A pinned CDN is used as a second try for the textures and the two characters.
 
 ## JSFiddle
 
@@ -87,31 +110,39 @@ The whole game also runs from three JSFiddle panels. The ready-made panel code i
 - `jsfiddle/css-panel.css` → CSS panel
 - `jsfiddle/js-panel.js` → JavaScript panel
 
-Add these five URLs to the JSFiddle **Resources** panel, in this order:
+Add these five URLs to the JSFiddle **Resources** panel, in this order. They are the same files
+that ship in `assets/lib/`, served from the hosted site, so the fiddle loads the same pinned
+versions as the live game:
 
 ```
-https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js
-https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js
-https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js
-https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js
-https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js
+https://thecodersnook.github.io/1von/assets/lib/three.min.js
+https://thecodersnook.github.io/1von/assets/lib/GLTFLoader.js
+https://thecodersnook.github.io/1von/assets/lib/RoomEnvironment.js
+https://thecodersnook.github.io/1von/assets/lib/SkeletonUtils.js
+https://thecodersnook.github.io/1von/assets/lib/peerjs.min.js
 ```
+
+The JavaScript panel starts with one line that points the asset loader at the hosted `assets/`
+folder, because a fiddle has no local files: `window.LIGHTTAG_ASSET_BASE`.
 
 Then press **Run**. The page must be served over HTTPS for PeerJS to reach its cloud
 signalling service, so use the JSFiddle result frame, not a local file.
 
 ## Assets and licences
 
-| Asset | Source | Licence |
-| --- | --- | --- |
-| Concrete wall, worn concrete floor, metal plate, wood planks, painted concrete (1K PBR: diffuse, roughness, normal) | [Poly Haven](https://polyhaven.com/) | CC0 |
-| Character `Soldier.glb` (idle, walk, run clips) | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository, character originally from Mixamo (free to use) |
-| Character `Xbot.glb` (idle, walk, run clips) | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository, character originally from Mixamo (free to use) |
-| Velvet sofa `GlamVelvetSofa.glb` | [Khronos glTF-Sample-Models](https://github.com/KhronosGroup/glTF-Sample-Models) | CC BY 4.0 |
-| Three.js r147 | jsDelivr | MIT |
-| PeerJS 1.5.4 | unpkg | MIT |
+The game code is MIT licensed ([LICENSE](LICENSE)). Every third-party file is listed with its
+source and licence in [CREDITS.md](CREDITS.md).
 
-Textures and models load straight from the CDNs with real HTTPS URLs. If a character model
+| File | Source | Licence |
+| --- | --- | --- |
+| `assets/tex/*` — concrete wall, worn concrete floor, metal plate, wood planks, painted concrete (1K PBR: diffuse, roughness, normal) | [Poly Haven](https://polyhaven.com/) | CC0 |
+| `assets/models/Soldier.glb` (idle, walk, run clips) | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository; character and clips made in Mixamo. Not an original character. |
+| `assets/models/Xbot.glb` (idle, walk, run clips) | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository; character and clips made in Mixamo. Not an original character. |
+| `assets/models/GlamVelvetSofa.glb` | [Khronos glTF-Sample-Models](https://github.com/KhronosGroup/glTF-Sample-Models) | CC BY 4.0 — credit shown in the menu and the post-game report |
+| `assets/lib/three.min.js` and its example loaders | three.js r147 (0.147.0) | MIT |
+| `assets/lib/peerjs.min.js` | PeerJS 1.5.4 | MIT |
+
+All assets are served from this repository, and every version is pinned. If a character model
 cannot load, the game builds a procedural humanoid instead, so nothing is ever left empty.
 
 The jump pose is generated at runtime on the character skeleton, because the source clips
@@ -124,6 +155,7 @@ ship with idle, walk and run only.
 - 1K textures, capped anisotropy, differing texture repeats per surface.
 - Network traffic: pose packets at 20 Hz, host snapshots at 20 Hz, no per-frame chat.
 - Furniture model loads after the arena is playable, so the first frame is not blocked.
+- Every asset is local, so one request to this site replaces three CDN hosts.
 
 ## Files
 
@@ -131,7 +163,10 @@ ship with idle, walk and run only.
 index.html   page shell, HUD, menu (same content as the JSFiddle HTML panel)
 styles.css   all styling (same content as the CSS panel)
 game.js      the game: renderer, arena, characters, weapons, physics, networking
+assets/      every library, model and texture the game loads (self-hosted, pinned)
 jsfiddle/    the three panels ready to paste
+LICENSE      MIT licence for the game code
+CREDITS.md   every third-party file, its source and its licence
 ```
 
 ## Browser support

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LIGHT TAG — Orbital Arena Protocol</title>
   <meta name="description" content="Light Tag: a two-player online first-person arena game. Create a session, share the code, and tag your friend in a detailed orbital training arena.">
-  <link rel="stylesheet" href="styles.css?v=1.2">
+  <link rel="stylesheet" href="styles.css?v=1.3">
 </head>
 <body>
 <!-- ===================== PANEL:START  (paste this block into the JSFiddle HTML panel) ===================== -->
@@ -81,7 +81,15 @@
     <div class="lbar"><i></i></div>
     <div class="lrow"><span id="loadpct">0%</span><span id="loadtext">INITIALIZING SYSTEMS</span></div>
     <div class="ltip" id="loadtip">TIP: SPRINT FIRST, THEN AIM. YOUR BEAM IS WIDE WHEN YOU MOVE.</div>
-    <div class="lfoot">VANGUARD COMMAND &nbsp;·&nbsp; TACTICAL SIMULATION &nbsp;·&nbsp; BUILD 1.2</div>
+    <div class="lerr" id="loaderr">
+      <div class="lerrhead">SOME FILES DID NOT LOAD</div>
+      <ul id="loaderrlist"></ul>
+      <div class="lrowbtn">
+        <button id="btnRetry" class="mbtn tiny">RETRY</button>
+        <button id="btnContinue" class="mbtn tiny ghost">CONTINUE ANYWAY</button>
+      </div>
+    </div>
+    <div class="lfoot">VANGUARD COMMAND &nbsp;·&nbsp; TACTICAL SIMULATION &nbsp;·&nbsp; BUILD 1.3</div>
   </div>
 
   <!-- ================= TITLE ================= -->
@@ -136,6 +144,11 @@
             </div>
             <div class="sstatus"><span id="connmsg"></span></div>
 
+            <div class="privacy">
+              <b>before you deploy</b>
+              There is no account and no server. Your machine links straight to the other player, so they can see your IP address. Do not put your real name in the callsign. Use REPORT &amp; BLOCK in the pause menu to drop a player.
+            </div>
+
             <div class="soloblock">
               <div class="solohead"><span>SOLO TRAINING</span><span class="smin">SIMULANT SKILL</span></div>
               <div class="diffrow">
@@ -174,7 +187,7 @@
             <div><kbd>SPACE</kbd>JUMP</div>
             <div><kbd>SHIFT</kbd>SPRINT</div>
             <div><kbd>1 2 3</kbd>SWITCH GEAR</div>
-            <div><kbd>ESC</kbd>RELEASE MOUSE</div>
+            <div><kbd>ESC</kbd>PAUSE</div>
           </div>
           <div class="gearlist">
             <div class="gearrow"><b>1</b><span class="gn">SPECTRA-9 PULSE</span><span class="gd">Fast cyan beam. 30 charges. Small spread.</span></div>
@@ -191,16 +204,36 @@
           <label class="fl">MOUSE SENSITIVITY &nbsp;<span id="sensVal">1.00</span></label>
           <input id="sensRange" type="range" min="40" max="200" step="5" value="100">
           <p class="hintline">Lower this if the view turns too fast. The change takes effect immediately.</p>
+          <p class="hintline dim">Sensitivity, callsign and simulant skill are saved in this browser and load again next time.</p>
           <div class="hintline dim">Field of view: 76° · focus aim 54°<br>Render: WebGL · shadow map 2048</div>
         </section>
       </div>
     </div>
 
     <footer class="menufoot">
-      <span>BUILD 1.2 &nbsp;·&nbsp; VANGUARD COMMAND</span>
+      <span>BUILD 1.3 &nbsp;·&nbsp; VANGUARD COMMAND</span>
       <span id="footstatus">OFFLINE</span>
-      <span>WASD &nbsp; SHIFT &nbsp; SPACE &nbsp; 1 2 3 &nbsp; R</span>
+      <span>WASD &nbsp; SHIFT &nbsp; SPACE &nbsp; 1 2 3 &nbsp; R &nbsp; ESC PAUSE</span>
+      <div class="credits">CREDITS: POLY HAVEN TEXTURES (CC0) &nbsp;·&nbsp; KHRONOS GLTF SAMPLES — GLAMVELVETSOFA (CC BY 4.0) &nbsp;·&nbsp; THREE.JS (MIT) &nbsp;·&nbsp; PEERJS (MIT) &nbsp;·&nbsp; SOLDIER / XBOT CHARACTERS FROM THE THREE.JS EXAMPLES, ORIGINALLY MIXAMO</div>
     </footer>
+  </div>
+
+  <!-- ================= PAUSE ================= -->
+  <div id="pause">
+    <div class="pbox">
+      <div class="pkicker">MATCH PAUSED</div>
+      <h2>STANDBY</h2>
+      <p id="pauseSub">THE MATCH CLOCK IS STOPPED.</p>
+      <button id="btnResume" class="mbtn primary">RESUME MATCH</button>
+      <div class="psettings" id="pauseSettings">
+        <label class="fl">MOUSE SENSITIVITY &nbsp;<span id="pauseSensVal">1.00</span></label>
+        <input id="pauseSens" type="range" min="40" max="200" step="5" value="100">
+      </div>
+      <button id="btnPauseSettings" class="mbtn ghost">SETTINGS</button>
+      <button id="btnReport" class="mbtn ghost">REPORT &amp; BLOCK PLAYER</button>
+      <button id="btnQuitMatch" class="mbtn ghost">QUIT TO MENU</button>
+      <div class="pnote">ESC OR P RESUMES &nbsp;·&nbsp; PRIVATE LINK &nbsp;·&nbsp; NO ACCOUNT &nbsp;·&nbsp; NO DATA STORED</div>
+    </div>
   </div>
 
   <!-- ================= POST GAME ================= -->
@@ -214,17 +247,24 @@
       <tr class="bravo"><td>BRAVO</td><td id="resB">0</td></tr>
     </table>
     <button id="btnBack" class="mbtn">RETURN TO MENU</button>
+    <div class="credits">ASSETS: POLY HAVEN (CC0) &nbsp;·&nbsp; KHRONOS SOFA (CC BY 4.0) &nbsp;·&nbsp; THREE.JS (MIT) &nbsp;·&nbsp; PEERJS (MIT) &nbsp;·&nbsp; CHARACTERS VIA MIXAMO</div>
   </div>
 
   <div id="toast"></div>
 </div>
 <!-- ===================== PANEL:END ===================== -->
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=1.2"></script>
+<!-- Build 1.3 loads the libraries from this repository first. The pinned CDN is a second try. -->
+<script src="assets/lib/three.min.js?v=1.3"></script>
+<script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"><\/script>');</script>
+<script src="assets/lib/GLTFLoader.js?v=1.3"></script>
+<script>window.THREE && THREE.GLTFLoader || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"><\/script>');</script>
+<script src="assets/lib/RoomEnvironment.js?v=1.3"></script>
+<script>window.THREE && THREE.RoomEnvironment || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"><\/script>');</script>
+<script src="assets/lib/SkeletonUtils.js?v=1.3"></script>
+<script>window.THREE && THREE.SkeletonUtils || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"><\/script>');</script>
+<script src="assets/lib/peerjs.min.js?v=1.3"></script>
+<script>window.Peer || document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<script src="game.js?v=1.3"></script>
 </body>
 </html>

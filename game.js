@@ -1,8 +1,9 @@
 /* ============================================================================
-   LIGHT TAG — 1v1 online first-person arena
+   LIGHT TAG — 1v1 online first-person arena — BUILD 1.3
    ----------------------------------------------------------------------------
-   Everything runs in the browser. Three.js + PeerJS come from public CDNs.
-   Real GLB characters and a real PBR texture set are loaded over HTTPS.
+   Everything runs in the browser. Three.js and PeerJS are served from assets/lib,
+   with the pinned CDN as a second try. Real GLB characters and a real PBR texture
+   set are served from assets/ in this repository.
    Multiplayer is peer-to-peer (WebRTC) with the host as authority for
    damage, score, health and the match clock.
    ============================================================================ */
@@ -29,13 +30,28 @@
     maxPingList: 6
   };
 
+  // Build 1.3 serves every asset from this repository first. The pinned public CDN
+  // is only a second try, so a slow or blocked CDN cannot stop the game from loading.
+  // A JSFiddle build sets window.LIGHTTAG_ASSET_BASE to the hosted asset folder.
+  var ASSET_BASE = (typeof window !== 'undefined' && window.LIGHTTAG_ASSET_BASE) || 'assets/';
+  var ASSET_V = '?v=1.3';
+
   var ASSETS = {
     characters: {
-      alpha: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r147/examples/models/gltf/Soldier.glb',
-      bravo: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r147/examples/models/gltf/Xbot.glb'
+      alpha: ASSET_BASE + 'models/Soldier.glb' + ASSET_V,
+      bravo: ASSET_BASE + 'models/Xbot.glb' + ASSET_V
     },
-    furniture: 'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/GlamVelvetSofa/glTF-Binary/GlamVelvetSofa.glb',
+    furniture: ASSET_BASE + 'models/GlamVelvetSofa.glb' + ASSET_V,
+    cdn: {
+      characters: {
+        alpha: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r147/examples/models/gltf/Soldier.glb',
+        bravo: 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r147/examples/models/gltf/Xbot.glb'
+      }
+    },
     tex: function (set, map) {
+      return ASSET_BASE + 'tex/' + set + '_' + map + '_1k.jpg' + ASSET_V;
+    },
+    texCdn: function (set, map) {
       return 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/' + set + '/' + set + '_' + map + '_1k.jpg';
     }
   };
@@ -172,13 +188,40 @@
     slotBravo: $('slotBravo'),
     sensRange: $('sensRange'),
     sensVal: $('sensVal'),
-    btnSolo: $('btnSolo')
+    btnSolo: $('btnSolo'),
+    loaderr: $('loaderr'),
+    loaderrlist: $('loaderrlist'),
+    btnRetry: $('btnRetry'),
+    btnContinue: $('btnContinue'),
+    pause: $('pause'),
+    pauseSub: $('pauseSub'),
+    pauseSettings: $('pauseSettings'),
+    pauseSens: $('pauseSens'),
+    pauseSensVal: $('pauseSensVal'),
+    btnResume: $('btnResume'),
+    btnPauseSettings: $('btnPauseSettings'),
+    btnReport: $('btnReport'),
+    btnQuitMatch: $('btnQuitMatch')
   };
 
   /* ------------------------------------------------------------------- state */
 
+  // Small safe wrapper around localStorage: a blocked store must never break the game.
+  var STORE = {
+    get: function (key, fallback) {
+      try {
+        var raw = window.localStorage.getItem('lighttag.' + key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { window.localStorage.setItem('lighttag.' + key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+    }
+  };
+
   var state = {
     booted: false,
+    paused: false,
     assetsLoaded: false,
     mode: 'lobby',       // lobby | waiting | connecting | playing | ended
     role: null,          // host | guest
@@ -320,28 +363,67 @@
 
   /* ---------------------------------------------------------------- textures */
 
-  function loadTexture(url, opts) {
+  /* A failed file is no longer silent. It is listed on the loading screen with a
+     retry button, so a broken connection is visible to the player. */
+  var loadFailures = [];
+
+  function noteFailure(label, url) {
+    console.warn('Asset failed:', label, url);
+    for (var i = 0; i < loadFailures.length; i++) if (loadFailures[i].label === label) return;
+    loadFailures.push({ label: label, url: url });
+    renderLoadFailures();
+  }
+
+  function renderLoadFailures() {
+    if (!el.loaderr || !el.loaderrlist) return;
+    if (!loadFailures.length) { el.loaderr.classList.remove('on'); return; }
+    var rows = '';
+    for (var i = 0; i < loadFailures.length; i++) {
+      rows += '<li>' + escapeHtml(loadFailures[i].label) + '</li>';
+    }
+    el.loaderrlist.innerHTML = rows;
+    el.loaderr.classList.add('on');
+  }
+
+  function loadTexture(url, opts, fallbackUrl) {
     opts = opts || {};
     return new Promise(function (resolve) {
-      var timer = setTimeout(function () { resolve(null); }, 20000);
-      texLoader.load(url, function (tex) {
-        clearTimeout(timer);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.anisotropy = maxAniso;
-        if (opts.srgb) tex.encoding = THREE.sRGBEncoding;
-        if (opts.repeat) tex.repeat.set(opts.repeat[0], opts.repeat[1]);
-        resolve(tex);
-      }, undefined, function () {
-        clearTimeout(timer);
-        console.warn('Texture failed:', url);
-        resolve(null);
-      });
+      attempt(url, false);
+
+      function attempt(src, isFallback) {
+        var settled = false;
+        var timer = setTimeout(function () { if (!settled) { settled = true; fail(); } }, 15000);
+
+        function fail() {
+          clearTimeout(timer);
+          if (!isFallback && fallbackUrl) { attempt(fallbackUrl, true); return; }
+          noteFailure(opts.label || 'TEXTURE', src);
+          resolve(null);
+        }
+
+        texLoader.load(src, function (tex) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.anisotropy = maxAniso;
+          if (opts.srgb) tex.encoding = THREE.sRGBEncoding;
+          if (opts.repeat) tex.repeat.set(opts.repeat[0], opts.repeat[1]);
+          resolve(tex);
+        }, undefined, fail);
+      }
     });
   }
 
   var texJobs = [];
   function queueTex(set, map, srgb) {
-    texJobs.push({ key: set + ':' + map, url: ASSETS.tex(set, map), srgb: srgb !== false });
+    texJobs.push({
+      key: set + ':' + map,
+      url: ASSETS.tex(set, map),
+      fallback: ASSETS.texCdn(set, map),
+      label: 'TEXTURE ' + set + ' ' + map,
+      srgb: srgb !== false
+    });
   }
 
   function loadAllTextures(onStep) {
@@ -361,7 +443,7 @@
 
     var done = 0;
     return Promise.all(texJobs.map(function (job) {
-      return loadTexture(job.url, { srgb: job.srgb }).then(function (tex) {
+      return loadTexture(job.url, { srgb: job.srgb, label: job.label }, job.fallback).then(function (tex) {
         done++;
         if (onStep) onStep(done, texJobs.length);
         return { key: job.key, tex: tex };
@@ -1852,6 +1934,10 @@
       }
       if (k === 'KeyR') startReload();
       if (k === 'Space') e.preventDefault();
+      if ((k === 'Escape' || k === 'KeyP') && state.mode === 'playing') {
+        e.preventDefault();
+        togglePause();
+      }
     });
     window.addEventListener('keyup', function (e) { input.keys[e.code] = false; });
 
@@ -1890,7 +1976,7 @@
 
     document.addEventListener('pointerlockchange', function () {
       state.pointerLocked = document.pointerLockElement === renderer.domElement;
-      el.lockmsg.classList.toggle('on', !state.pointerLocked && state.mode === 'playing');
+      el.lockmsg.classList.toggle('on', !state.pointerLocked && state.mode === 'playing' && !state.paused);
       if (!state.pointerLocked) {
         input.mouseDown = false;
         input.firing = false;
@@ -2336,6 +2422,7 @@
   }
 
   function showScreen(name) {
+    if (name !== 'game') forceUnpause();
     el.loading.classList.toggle('hidden', name !== 'loading');
     el.title.classList.toggle('hidden', name !== 'title');
     el.menu.classList.toggle('hidden', name !== 'menu');
@@ -2593,6 +2680,9 @@
         break;
       case 'end':
         if (state.role === 'guest') guestReceiveEnd(msg);
+        break;
+      case 'pause':
+        if (state.mode === 'playing') setPaused(!!msg.on, true);
         break;
       case 'ping':
         send({ t: 'pong', ts: msg.ts });
@@ -3270,15 +3360,33 @@
 
   /* -------------------------------------------------------------------- boot */
 
-  function loadGLB(url) {
+  function loadGLB(url, fallbackUrl, label) {
     return new Promise(function (resolve) {
-      var loader = new THREE.GLTFLoader();
       var done = false;
-      loader.load(url, function (gltf) { done = true; resolve(gltf); }, undefined, function (err) {
-        console.warn('Could not load model', url, err);
-        if (!done) resolve(null);
-      });
-      setTimeout(function () { if (!done) { done = true; resolve(null); } }, 25000);
+      attempt(url, false);
+
+      function attempt(src, isFallback) {
+        var loader = new THREE.GLTFLoader();
+        loader.load(src, function (gltf) {
+          if (done) return;
+          done = true;
+          resolve(gltf);
+        }, undefined, function (err) {
+          console.warn('Could not load model', src, err);
+          if (done) return;
+          if (!isFallback && fallbackUrl) { attempt(fallbackUrl, true); return; }
+          done = true;
+          noteFailure(label || 'MODEL', src);
+          resolve(null);
+        });
+      }
+
+      setTimeout(function () {
+        if (done) return;
+        done = true;
+        noteFailure(label || 'MODEL', url);
+        resolve(null);
+      }, 25000);
     });
   }
 
@@ -3346,7 +3454,10 @@
       buildArena(tex);
       buildWeapons();
       setLoad(62, 'DEPLOYING OPERATIVE MODELS');
-      return Promise.all([loadGLB(ASSETS.characters.alpha), loadGLB(ASSETS.characters.bravo)]);
+      return Promise.all([
+        loadGLB(ASSETS.characters.alpha, ASSETS.cdn.characters.alpha, 'CHARACTER ALPHA (Soldier.glb)'),
+        loadGLB(ASSETS.characters.bravo, ASSETS.cdn.characters.bravo, 'CHARACTER BRAVO (Xbot.glb)')
+      ]);
     }).then(function (models) {
       avatarRig.alpha = models[0];
       avatarRig.bravo = models[1];
@@ -3356,20 +3467,28 @@
       el.btnCreate.disabled = false;
       el.btnJoin.disabled = false;
       el.btnConnect.disabled = false;
-      setLoad(100, 'SYSTEMS READY');
+      setLoad(100, loadFailures.length ? 'READY WITH MISSING FILES' : 'SYSTEMS READY');
       setNet('OFFLINE', false, '');
       setConnMessage('');
-      loadGLB(ASSETS.furniture).then(placeFurniture);
+      loadGLB(ASSETS.furniture, null, 'PROP SOFA (GlamVelvetSofa.glb)').then(placeFurniture);
       clock.getDelta();
       animate();
       stopLoadTips();
-      setTimeout(function () { showScreen('title'); }, 320);
+      if (loadFailures.length) {
+        renderLoadFailures();
+        if (el.btnContinue) el.btnContinue.style.display = '';
+      } else {
+        setTimeout(function () { showScreen('title'); }, 320);
+      }
       if (!avatarRig.alpha || !avatarRig.bravo) {
         console.warn('A character model failed to load; using the procedural fallback.');
       }
     }).catch(function (err) {
       console.error('Boot failed', err);
-      setLoad(100, 'LOAD ERROR — RELOAD THE PAGE');
+      noteFailure('ARENA STARTUP', 'boot');
+      setLoad(100, 'LOAD ERROR — PRESS RETRY');
+      if (el.btnContinue) el.btnContinue.style.display = 'none';
+      renderLoadFailures();
     });
   }
 
@@ -3378,7 +3497,7 @@
     var dt = Math.min(0.05, clock.getDelta());
 
     if (state.mode === 'playing' || state.mode === 'ended') {
-      if (state.connected || state.mode === 'playing') {
+      if (!state.paused && (state.connected || state.mode === 'playing')) {
         updateLocal(dt);
         if (state.solo) updateBot(dt);
         updateRemote(dt);
@@ -3394,17 +3513,76 @@
       if (weaponModels.length) for (var i = 0; i < weaponModels.length; i++) weaponModels[i].visible = false;
     }
 
-    if (game.running && !game.over && (state.role === 'host' || state.solo)) {
+    if (game.running && !game.over && !state.paused && (state.role === 'host' || state.solo)) {
       game.timeLeft -= dt;
       if (game.timeLeft <= 0) { game.timeLeft = 0; hostEndMatch(); }
     }
-    updateScorches(dt);
-    updateDust(dt, performance.now() * 0.001);
+    var fxDt = state.paused ? 0 : dt;
+    updateScorches(fxDt);
+    updateDust(fxDt, performance.now() * 0.001);
 
     if (renderer && scene && camera) renderer.render(scene, camera);
   }
 
+  /* ------------------------------------------------------------------- pause */
+
+  // The host owns the clock, so a pause stops the clock on both machines.
+  function setPaused(on, fromRemote) {
+    if (state.mode !== 'playing') return;
+    on = !!on;
+    if (state.paused === on) return;
+    state.paused = on;
+    if (on) {
+      input.mouseDown = false;
+      input.firing = false;
+      input.aiming = false;
+      input.keys = Object.create(null);
+      if (document.pointerLockElement) document.exitPointerLock();
+      if (el.pause) el.pause.classList.add('on');
+      if (el.pauseSub) {
+        el.pauseSub.textContent = fromRemote
+          ? 'THE OTHER OPERATIVE PAUSED THE MATCH.'
+          : 'THE MATCH CLOCK IS STOPPED.';
+      }
+      if (el.btnReport) el.btnReport.style.display = (state.solo || !state.connected) ? 'none' : '';
+      sfx('ui');
+    } else {
+      if (el.pause) el.pause.classList.remove('on');
+      if (el.pauseSettings) el.pauseSettings.classList.remove('on');
+      clock.getDelta();
+      requestLock();
+    }
+  }
+
+  function forceUnpause() {
+    state.paused = false;
+    if (el.pause) el.pause.classList.remove('on');
+    if (el.pauseSettings) el.pauseSettings.classList.remove('on');
+  }
+
+  function togglePause() {
+    if (state.mode !== 'playing') return;
+    var want = !state.paused;
+    if (state.role === 'host' || state.role === 'guest') send({ t: 'pause', on: want ? 1 : 0 });
+    setPaused(want, false);
+  }
+
+  // There is no server to report to, so the report is kept on this device and
+  // the link is dropped at once.
+  function reportPeer() {
+    var who = String(state.remoteName || 'THE OTHER OPERATIVE').slice(0, 20);
+    var log = STORE.get('reports', []);
+    if (!Array.isArray(log)) log = [];
+    log.push({ name: who, at: Date.now() });
+    while (log.length > 20) log.shift();
+    STORE.set('reports', log);
+    forceUnpause();
+    backToLobby();
+    showToast('REPORT LOGGED ON THIS DEVICE — LINK CLOSED');
+  }
+
   function backToLobby() {
+    forceUnpause();
     stopSolo();
     state.mode = 'lobby';
     state.connected = false;
@@ -3435,7 +3613,51 @@
     updateHud(true);
   }
 
+  /* ---------------------------------------------------------------- settings */
+
+  function applySens(value) {
+    var v = Math.max(0.4, Math.min(2, value || 1));
+    input.sens = v;
+    if (el.sensRange) el.sensRange.value = Math.round(v * 100);
+    if (el.sensVal) el.sensVal.textContent = v.toFixed(2);
+    if (el.pauseSens) el.pauseSens.value = Math.round(v * 100);
+    if (el.pauseSensVal) el.pauseSensVal.textContent = v.toFixed(2);
+    STORE.set('sens', v);
+  }
+
+  // Everything here is kept in this browser only. There is no account and no server.
+  function initSettings() {
+    applySens(typeof STORE.get('sens', 1) === 'number' ? STORE.get('sens', 1) : 1);
+
+    var savedName = STORE.get('callsign', '');
+    if (el.callsign && typeof savedName === 'string' && savedName) el.callsign.value = savedName;
+    if (el.profName) el.profName.textContent = callsign();
+
+    var skill = STORE.get('skill', 1);
+    soloSkill = (typeof skill === 'number' && skill >= 0 && skill <= 2) ? skill : 1;
+    Array.prototype.forEach.call(document.querySelectorAll('.diff'), function (b) {
+      b.classList.toggle('on', parseInt(b.getAttribute('data-diff'), 10) === soloSkill);
+    });
+  }
+
   /* -------------------------------------------------------------------- wiring */
+
+  initSettings();
+
+  if (el.btnResume) el.btnResume.addEventListener('click', function () { if (state.paused) togglePause(); });
+  if (el.btnQuitMatch) el.btnQuitMatch.addEventListener('click', function () { forceUnpause(); backToLobby(); });
+  if (el.btnReport) el.btnReport.addEventListener('click', reportPeer);
+  if (el.btnPauseSettings) el.btnPauseSettings.addEventListener('click', function () {
+    if (el.pauseSettings) el.pauseSettings.classList.toggle('on');
+    sfx('ui');
+  });
+  if (el.btnRetry) el.btnRetry.addEventListener('click', function () { window.location.reload(); });
+  if (el.btnContinue) {
+    el.btnContinue.addEventListener('click', function () {
+      if (el.loaderr) el.loaderr.classList.remove('on');
+      showScreen('title');
+    });
+  }
 
   el.btnCreate.addEventListener('click', createRoom);
   el.btnJoin.addEventListener('click', function () {
@@ -3472,6 +3694,7 @@
       soloSkill = Math.max(0, Math.min(2, parseInt(b.getAttribute('data-diff'), 10) || 0));
       Array.prototype.forEach.call(document.querySelectorAll('.diff'), function (x) { x.classList.remove('on'); });
       b.classList.add('on');
+      STORE.set('skill', soloSkill);
       sfx('ui');
     });
   });
@@ -3505,8 +3728,12 @@
 
   if (el.sensRange) {
     el.sensRange.addEventListener('input', function () {
-      input.sens = Math.max(0.4, parseFloat(el.sensRange.value) / 100);
-      if (el.sensVal) el.sensVal.textContent = input.sens.toFixed(2);
+      applySens(parseFloat(el.sensRange.value) / 100);
+    });
+  }
+  if (el.pauseSens) {
+    el.pauseSens.addEventListener('input', function () {
+      applySens(parseFloat(el.pauseSens.value) / 100);
     });
   }
 
@@ -3517,6 +3744,7 @@
     el.callsign.addEventListener('blur', function () {
       el.callsign.value = callsign();
       if (el.profName) el.profName.textContent = callsign();
+      STORE.set('callsign', el.callsign.value);
     });
   }
 
@@ -3528,7 +3756,10 @@
     get renderer() { return renderer; },
     get colliders() { return colliders; },
     get remoteAvatar() { return remoteAvatar; },
-    get assets() { return { alpha: !!avatarRig.alpha, bravo: !!avatarRig.bravo }; }
+    get assets() { return { alpha: !!avatarRig.alpha, bravo: !!avatarRig.bravo }; },
+    get paused() { return state.paused; },
+    get loadFailures() { return loadFailures; },
+    pause: togglePause
   };
 
   setLoad(2, 'WARMING UP RENDERER');
