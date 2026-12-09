@@ -1506,6 +1506,8 @@
 
   /* ------------------------------------------------------------------ input */
 
+  var dragLook = false;
+
   function setupInput() {
     var canvas = renderer.domElement;
 
@@ -1527,21 +1529,29 @@
     });
 
     canvas.addEventListener('mousedown', function (e) {
-      if (!state.pointerLocked) { requestLock(); return; }
+      if (!state.pointerLocked) {
+        // Some hosts (for example an iframe sandbox) refuse pointer lock.
+        // Holding the left button still lets the player look around.
+        dragLook = true;
+        requestLock();
+      }
       if (e.button === 0) { input.mouseDown = true; input.firing = true; }
       if (e.button === 2) input.aiming = true;
     });
     window.addEventListener('mouseup', function (e) {
+      dragLook = false;
       if (e.button === 0) { input.mouseDown = false; input.firing = false; }
       if (e.button === 2) input.aiming = false;
     });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     document.addEventListener('mousemove', function (e) {
-      if (!state.pointerLocked) return;
+      if (!state.pointerLocked && !dragLook) return;
       var sens = input.aiming ? 0.0011 : 0.0019;
-      input.yaw -= e.movementX * sens;
-      input.pitch -= e.movementY * sens;
+      var dx = e.movementX || 0;
+      var dy = e.movementY || 0;
+      input.yaw -= dx * sens;
+      input.pitch -= dy * sens;
       input.pitch = Math.max(-1.35, Math.min(1.35, input.pitch));
     });
 
@@ -1566,7 +1576,11 @@
   function requestLock() {
     if (state.mode !== 'playing') return;
     var fn = renderer.domElement.requestPointerLock;
-    if (fn) fn.call(renderer.domElement);
+    if (!fn) return;
+    try {
+      var p = fn.call(renderer.domElement);
+      if (p && p.catch) p.catch(function () { /* drag look stays available */ });
+    } catch (e) { /* drag look stays available */ }
   }
 
   function onResize() {
