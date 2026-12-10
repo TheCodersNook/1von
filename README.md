@@ -1,4 +1,4 @@
-# NORTH POLE SHOWDOWN — Realistic 1v1 Winter Arena
+# NORTH POLE SHOWDOWN — Realistic 1v1 Winter Arena (build 2.1)
 
 A two-player online first-person arena game for the browser. Two people join the same room,
 share a five-letter code, and fight in a snowbound arctic outpost.
@@ -13,6 +13,19 @@ repository.
 No install, no account, no API keys. Open the link on two computers and play.
 
 ![North Pole Showdown arena](docs/arena-nps.jpg)
+
+## What is new in 2.1
+
+- **Snowflake Grenade** on `G`: two charges per life, arc throw, bounce, 1.5 s fuse and a
+  7 m blast that draws a six-arm snowflake, shock rings and a blue-white snow burst.
+- **Rebalanced arsenal.** Daggers 50 damage (two hits), pistol 30 (four hits), rifle 12
+  (nine hits). Melee now needs you to face the target.
+- **New loader and menu.** Cinematic key art, a six-arm crest, a live load bar with tips and
+  a two-column command deck with mode cards and an arsenal panel.
+- **Better models.** The rival wears a balaclava, goggles, a Santa hat and a scarf. Gloved
+  hands hold the guns, the daggers are striped candy canes, cabins have side windows and a
+  porch lamp, the pines have four tiers, a mountain ridge rings the arena and boots leave
+  footprints in the snow.
 
 ## Graphics
 
@@ -47,8 +60,8 @@ The host owns the match. Shots, hits, tags and poses travel over a WebRTC data c
 ## Solo
 
 Choose **PLAY SOLO VS. BOT** for a practice match with one simulated operative. It closes on
-you, strafes around cover and fires the same three weapons. Score and rules are the same as
-online play.
+you, strafes around cover, fires the same four weapons and throws grenades. Score and rules
+are the same as online play.
 
 ## Game modes
 
@@ -71,6 +84,7 @@ First to five tags wins.
 | `Shift` / `C` | Sprint / crouch |
 | `Space` | Jump |
 | `1` `2` `3` / wheel | Candy Cane Daggers, Tree Pistol, Snowball Rifle |
+| `G` / grenade button | Throw a Snowflake Grenade (2 per life) |
 | `F` | Rudolph bomb |
 | `Q` | Frost Nova (Mages) |
 | `Esc` | Graphics, audio and pause menu |
@@ -79,12 +93,14 @@ First to five tags wins.
 
 | Slot | Weapon | Behaviour |
 | --- | --- | --- |
-| 1 | Candy Cane Daggers | 45 damage, 4.3 m reach, 300 ms |
-| 2 | Christmas Tree Pistol | 28 damage projectile, one shot per click |
-| 3 | Snowball Rifle | 15 damage automatic, spreads more while moving |
+| 1 | Candy Cane Daggers | 50 damage, 3.6 m reach, 340 ms, two hits to tag |
+| 2 | Christmas Tree Pistol | 30 damage projectile, 270 ms, four hits to tag |
+| 3 | Snowball Rifle | 12 damage automatic, 96 ms, nine hits to tag |
+| `G` | Snowflake Grenade | 80 damage at the centre, falls to 24 at 7 m, 1.5 s fuse |
 
 Power-ups: **Rudolph Bomb** (14 charging reindeer), **Eggnog Speed** (7 s boost) and
-**Gingerbread** (+45 HP). Health is 100. A tag respawns the player on their side.
+**Gingerbread** (+45 HP and one extra grenade). Health is 100. A tag respawns the player on
+their side.
 
 ## Multiplayer privacy
 
@@ -110,7 +126,7 @@ index.html    page shell: loader, HUD, lobby, settings, results
 styles.css    generated Tailwind utilities + the UI styles (source: ui.css)
 ui.css        source for styles.css
 game.js       renderer, outpost, weapons, character, audio, combat, networking
-assets/       all libraries, models, textures, HDRI and fonts (self-hosted, pinned)
+assets/       all libraries, models, textures, HDRI, fonts and UI key art (self-hosted, pinned)
 lighttag/     the previous game, LIGHT TAG — Orbital Arena Protocol
 docs/         screenshots
 LICENSE       MIT licence for the game code

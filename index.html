@@ -3,32 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>North Pole Showdown — Realistic 1v1 Winter Arena</title>
-    <meta name="description" content="A photoreal 1v1 first-person winter arena. Host a room, share a code, and fight in a snowbound outpost with real PBR materials, sky lighting and dynamic shadows.">
-    <meta name="theme-color" content="#070d19">
+    <title>North Pole Showdown — 1v1 Winter Arena</title>
+    <meta name="description" content="A snowbound 1v1 first-person arena. Host a room, share a code, and fight in an arctic outpost with real PBR materials, sky lighting and dynamic shadows.">
+    <meta name="theme-color" content="#050a13">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dc2626' d='M16 3l11 6-11 6L5 9z'/%3E%3Cpath fill='%2322c55e' d='M16 17l11 6-11 6-11-6z'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="styles.css?v=2.0">
+    <link rel="preload" as="image" href="assets/ui/key-art.jpg">
+    <link rel="stylesheet" href="styles.css?v=2.1">
 </head>
 <body class="w-screen h-screen relative">
 
     <!-- ===================== BOOT / LOADING ===================== -->
     <div id="loadingScreen">
-        <div class="loader-grid"></div>
-        <div class="loader-inner">
-            <div class="loader-mark">NPS</div>
-            <div class="loader-kicker">OPERATION WHITEOUT // ARCTIC OUTPOST 07</div>
-            <h1 class="loader-title">NORTH POLE<br><span>SHOWDOWN</span></h1>
-            <div class="loader-bar"><div id="loadBar"></div></div>
-            <div class="loader-row">
-                <span id="loadMsg">SURVEYING THE ICE FIELD</span>
-                <span id="loadPct" class="mono">0%</span>
+        <div class="load-art" aria-hidden="true"></div>
+        <div class="load-veil" aria-hidden="true"></div>
+        <div class="flurry" aria-hidden="true">
+            <i style="--x:5%;--s:2px;--d:15s;--delay:-2s;--drift:26px"></i>
+            <i style="--x:14%;--s:3px;--d:21s;--delay:-9s;--drift:-18px"></i>
+            <i style="--x:23%;--s:2px;--d:12s;--delay:-5s;--drift:14px"></i>
+            <i style="--x:33%;--s:4px;--d:26s;--delay:-14s;--drift:-30px"></i>
+            <i style="--x:44%;--s:2px;--d:18s;--delay:-1s;--drift:22px"></i>
+            <i style="--x:53%;--s:3px;--d:24s;--delay:-11s;--drift:-12px"></i>
+            <i style="--x:63%;--s:2px;--d:14s;--delay:-7s;--drift:18px"></i>
+            <i style="--x:72%;--s:4px;--d:28s;--delay:-4s;--drift:-26px"></i>
+            <i style="--x:81%;--s:2px;--d:17s;--delay:-13s;--drift:12px"></i>
+            <i style="--x:89%;--s:3px;--d:22s;--delay:-6s;--drift:-20px"></i>
+            <i style="--x:95%;--s:2px;--d:13s;--delay:-10s;--drift:16px"></i>
+            <i style="--x:68%;--s:2px;--d:19s;--delay:-16s;--drift:-14px"></i>
+        </div>
+
+        <div class="load-wrap">
+            <div class="load-crest" aria-hidden="true">
+                <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <path d="M50 7v86M12.7 28.5l74.6 43M87.3 28.5l-74.6 43"/>
+                    <path d="M50 7l-9 11M50 7l9 11M50 93l-9-11M50 93l9-11M12.7 28.5l14 1.5M12.7 28.5l3.5 13.5M87.3 71.5l-14-1.5M87.3 71.5l-3.5-13.5M87.3 28.5l-14 1.5M87.3 28.5l-3.5 13.5M12.7 71.5l14-1.5M12.7 71.5l3.5-13.5"/>
+                    <circle cx="50" cy="50" r="5"/>
+                </svg>
             </div>
+            <div class="load-kicker mono">OPERATION WHITEOUT <b>·</b> ARCTIC OUTPOST 07</div>
+            <h1 class="load-title"><span>NORTH POLE</span><strong>SHOWDOWN</strong></h1>
+
+            <div class="load-progress">
+                <div class="load-track"><div id="loadBar"></div></div>
+                <div class="load-readout mono">
+                    <span id="loadMsg">SURVEYING THE ICE FIELD</span>
+                    <span id="loadPct">0%</span>
+                </div>
+            </div>
+
             <div id="loadFail" class="loader-fail hidden"></div>
-            <div class="loader-tips mono">
-                <span>TIP // HOLD SHIFT TO SPRINT. YOUR SHOTS DRIFT MORE WHILE YOU MOVE.</span>
+
+            <div class="load-tip">
+                <span class="mono">FIELD NOTE</span>
+                <p id="loadTip">Hold Shift to sprint. Your shots drift more while you move.</p>
             </div>
         </div>
-        <div class="loader-foot mono">PHOTOREAL RENDERER · REAL PBR MATERIALS · WEBGL</div>
+
+        <div class="load-foot mono">
+            <span>PHOTOREAL WINTER ARENA</span>
+            <span>SEASON 2.1 · WEBGL · P2P</span>
+        </div>
     </div>
 
     <!-- ===================== 3D VIEWPORT ===================== -->
@@ -51,6 +84,8 @@
         <div class="h-full w-[2px] bg-red-500 absolute left-[11px]"></div>
     </div>
 
+    <div id="damageLayer" class="fixed inset-0 pointer-events-none z-[14]"></div>
+
     <!-- ===================== POINTER LOCK PROMPT ===================== -->
     <div id="lockOverlay" class="hidden fixed inset-0 z-20 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm cursor-pointer">
         <div class="glass-card rounded-xl px-7 py-6 text-center max-w-sm border-t-2 border-t-red-500">
@@ -61,7 +96,7 @@
                 <div><span class="text-slate-400">SPRINT / CROUCH:</span> Shift / C</div>
                 <div><span class="text-slate-400">FIRE / AIM:</span> Left Click / Right Click</div>
                 <div><span class="text-slate-400">WEAPONS:</span> 1 / 2 / 3 or Scroll</div>
-                <div><span class="text-slate-400">RUDOLPH BOMB:</span> F &nbsp; <span class="text-slate-400">SPELL:</span> Q</div>
+                <div><span class="text-slate-400">GRENADE:</span> G &nbsp; <span class="text-slate-400">RUDOLPH / SPELL:</span> F / Q</div>
                 <div><span class="text-slate-400">PAUSE:</span> Esc</div>
             </div>
         </div>
@@ -117,7 +152,7 @@
         </div>
 
         <div class="flex flex-wrap items-end justify-between gap-3 max-w-6xl w-full mx-auto">
-            <div class="glass-card rounded-xl p-3 w-48 sm:w-60 shrink-0">
+            <div class="glass-card rounded-xl p-3 w-48 sm:w-60 shrink-0 hud-health">
                 <div class="flex items-center justify-between mb-1">
                     <span class="mono text-[10px] uppercase tracking-widest text-slate-400">HEALTH</span>
                     <span id="hudStance" class="mono text-[10px] text-slate-400">STAND</span>
@@ -131,7 +166,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-end gap-1.5 sm:gap-2 pointer-events-auto">
+            <div class="flex flex-wrap items-end gap-1.5 sm:gap-2 pointer-events-auto hud-slots">
                 <button id="rudolphBombBtn" class="hidden btn-press glass-card rounded-xl px-3 py-2 text-left border border-red-400/70 bg-red-950/70 hover:bg-red-900/80">
                     <div class="mono text-[10px] text-red-300 font-bold">[F] BOMB</div>
                     <div class="text-xs font-bold text-white">RUDOLPH BOMB</div>
@@ -140,6 +175,16 @@
                 <button id="mageSpellHudBtn" class="hidden btn-press glass-card rounded-xl px-3 py-2 text-left border border-sky-400/60 hover:bg-sky-950/70">
                     <div class="mono text-[10px] text-sky-300 font-bold">[Q] SPELL</div>
                     <div id="mageSpellCdText" class="mono text-xs font-bold text-white">READY</div>
+                </button>
+
+                <button id="grenadeBtn" class="btn-press glass-card rounded-xl px-3 py-2 text-left border-b-2 border-b-sky-300/70 hud-grenade">
+                    <div class="mono text-[10px] text-sky-200 font-bold flex items-center gap-1.5">
+                        <span class="snow-glyph">❄</span> [G] GRENADE
+                    </div>
+                    <div class="text-xs font-bold text-white flex items-center justify-between gap-3">
+                        <span>SNOWFLAKE</span>
+                        <span id="grenadeCount" class="mono text-sky-200 text-sm">2</span>
+                    </div>
                 </button>
 
                 <button id="slotBtn0" class="btn-press glass-card rounded-xl px-3 py-2 text-left border-b-2 border-b-red-400">
@@ -173,6 +218,10 @@
                     <span class="mono text-[9px] font-bold text-sky-300">SPELL</span>
                     <span id="mobileSpellLabel" class="mono text-[9px] text-white">RDY</span>
                 </button>
+                <button id="mobileGrenadeBtn" class="btn-press w-12 h-12 rounded-full glass-card border border-sky-300/60 flex flex-col items-center justify-center">
+                    <span class="text-sky-200 text-sm leading-none">❄</span>
+                    <span id="mobileGrenadeCount" class="mono text-[9px] text-white leading-none mt-0.5">2</span>
+                </button>
                 <button id="mobileAimBtn" class="btn-press w-12 h-12 rounded-full glass-card border border-white/25 flex items-center justify-center">
                     <span class="mono text-[10px] font-bold text-white">AIM</span>
                 </button>
@@ -189,111 +238,152 @@
         </div>
     </div>
 
-    <!-- ===================== LOBBY ===================== -->
-    <div id="lobbyScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto lobby-scrim">
-        <div class="glass-card rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-white/15 my-auto lobby-card">
-            <div class="h-1.5 w-full lobby-stripe"></div>
-            <div class="p-5 sm:p-7">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="mono text-[11px] font-bold uppercase tracking-widest text-emerald-300">
-                        OPERATION WHITEOUT // FIRST-PERSON 1V1
+    <!-- ===================== LOBBY / MAIN MENU ===================== -->
+    <div id="lobbyScreen" class="menu-screen">
+        <div class="menu-art" aria-hidden="true"></div>
+        <div class="menu-veil" aria-hidden="true"></div>
+        <div class="flurry" aria-hidden="true">
+            <i style="--x:4%;--s:2px;--d:18s;--delay:-3s;--drift:30px"></i>
+            <i style="--x:13%;--s:3px;--d:24s;--delay:-12s;--drift:-20px"></i>
+            <i style="--x:27%;--s:2px;--d:16s;--delay:-6s;--drift:18px"></i>
+            <i style="--x:38%;--s:3px;--d:28s;--delay:-16s;--drift:-26px"></i>
+            <i style="--x:49%;--s:2px;--d:14s;--delay:-4s;--drift:22px"></i>
+            <i style="--x:58%;--s:4px;--d:30s;--delay:-9s;--drift:-18px"></i>
+            <i style="--x:67%;--s:2px;--d:20s;--delay:-14s;--drift:16px"></i>
+            <i style="--x:76%;--s:3px;--d:26s;--delay:-1s;--drift:-24px"></i>
+            <i style="--x:85%;--s:2px;--d:15s;--delay:-8s;--drift:20px"></i>
+            <i style="--x:93%;--s:3px;--d:22s;--delay:-18s;--drift:-14px"></i>
+        </div>
+
+        <div class="menu-shell">
+            <header class="menu-top">
+                <div class="menu-brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                            <path d="M50 6v88M12 27.5l76 45M88 27.5l-76 45"/>
+                            <path d="M50 6l-10 12M50 6l10 12M50 94l-10-12M50 94l10-12M12 27.5l15 2M12 27.5l4 14M88 72.5l-15-2M88 72.5l-4-14M88 27.5l-15 2M88 27.5l-4 14M12 72.5l15-2M12 72.5l4-14"/>
+                        </svg>
                     </span>
-                    <span id="inputModeBadge" class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/10">
-                        DETECTING…
+                    <span class="brand-text">
+                        <strong>NORTH POLE SHOWDOWN</strong>
+                        <em class="mono">ARCTIC OUTPOST 07</em>
                     </span>
                 </div>
-
-                <h1 class="lobby-title">
-                    <span class="lobby-title-small">NORTH POLE</span>
-                    SHOWDOWN
-                </h1>
-                <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
-                    A snowbound outpost, one towering tree and two operatives. Arsenal:
-                    <strong class="text-red-300">Candy Cane Daggers</strong>,
-                    <strong class="text-emerald-300">Christmas Tree Pistol</strong> and the
-                    <strong class="text-sky-300">Snowball Rifle</strong>.
-                </p>
-
-                <div class="mb-4">
-                    <div class="mono text-[10px] uppercase tracking-widest text-slate-400 mb-2">GAME MODE</div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button id="modeCard_1v1" class="btn-press p-2.5 sm:p-3 rounded-xl border border-emerald-400/60 bg-emerald-500/15 text-left">
-                            <div class="text-xs sm:text-sm font-bold text-white">Classic 1v1</div>
-                            <div class="text-[11px] text-slate-300 mt-0.5">Standard FPS &amp; drops</div>
-                        </button>
-                        <button id="modeCard_mages" class="btn-press p-2.5 sm:p-3 rounded-xl border border-white/10 bg-slate-900/60 text-left">
-                            <div class="text-xs sm:text-sm font-bold text-sky-300">Mages</div>
-                            <div class="text-[11px] text-slate-300 mt-0.5">Frost Nova spell [Q]</div>
-                        </button>
-                        <button id="modeCard_chaos" class="btn-press p-2.5 sm:p-3 rounded-xl border border-white/10 bg-slate-900/60 text-left">
-                            <div class="text-xs sm:text-sm font-bold text-red-300">Chaos</div>
-                            <div class="text-[11px] text-slate-300 mt-0.5">Low-grav &amp; fast bombs</div>
-                        </button>
-                    </div>
+                <div class="menu-top-meta">
+                    <span class="menu-season mono">SEASON 2.1</span>
+                    <span id="inputModeBadge" class="menu-input mono">DETECTING…</span>
                 </div>
+            </header>
 
-                <div id="lobbyMainActions" class="space-y-2.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <button id="btnHost" class="btn-press bg-red-600 hover:bg-red-500 text-white rounded-xl py-3 px-4 text-left shadow-lg">
-                            <div class="text-sm font-bold">Host Friend Match</div>
-                            <div class="text-[11px] text-red-100/85">Free P2P room code</div>
+            <div class="menu-body">
+                <section class="menu-hero">
+                    <div class="menu-eyebrow mono"><i></i> OPERATION WHITEOUT</div>
+                    <h1 class="menu-title"><span>NORTH POLE</span><b>SHOWDOWN</b></h1>
+                    <p class="menu-lede">Two operatives. One snowbound outpost. First to five wins the pole.</p>
+
+                    <div class="menu-arsenal">
+                        <div class="menu-gun">
+                            <span class="mono">01</span>
+                            <div><strong>Candy Cane Daggers</strong><em>Melee · 2-hit</em></div>
+                        </div>
+                        <div class="menu-gun">
+                            <span class="mono">02</span>
+                            <div><strong>Christmas Tree Pistol</strong><em>Precision · semi-auto</em></div>
+                        </div>
+                        <div class="menu-gun">
+                            <span class="mono">03</span>
+                            <div><strong>Snowball Rifle</strong><em>Automatic · suppressive</em></div>
+                        </div>
+                        <div class="menu-gun menu-gun-new">
+                            <span class="mono">04</span>
+                            <div><strong>Snowflake Grenade</strong><em>NEW · 2 charges per life</em></div>
+                        </div>
+                    </div>
+
+                    <div class="menu-hint mono">HOST A ROOM OR FIGHT THE BOT — NO INSTALL, NO ACCOUNT</div>
+                </section>
+
+                <section class="menu-card">
+                    <div class="menu-card-top">
+                        <div>
+                            <div class="menu-label mono">MATCH SETUP</div>
+                            <h2 class="menu-card-title">Prepare the outpost</h2>
+                        </div>
+                        <div class="menu-p2p mono"><i></i> P2P READY</div>
+                    </div>
+
+                    <div class="menu-label mono">GAME MODE</div>
+                    <div class="grid grid-cols-3 gap-2 mode-grid">
+                        <button id="modeCard_1v1" class="mode-btn btn-press is-on">
+                            <div class="mode-name">Classic 1v1</div>
+                            <div class="mode-sub">Standard FPS &amp; drops</div>
                         </button>
-                        <button id="btnJoin" class="btn-press bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl py-3 px-4 text-left shadow-lg">
-                            <div class="text-sm font-bold">Join Friend</div>
-                            <div class="text-[11px] text-emerald-100/85">Enter 5-char room code</div>
+                        <button id="modeCard_mages" class="mode-btn btn-press">
+                            <div class="mode-name">Mages</div>
+                            <div class="mode-sub">Frost Nova [Q]</div>
+                        </button>
+                        <button id="modeCard_chaos" class="mode-btn btn-press">
+                            <div class="mode-name">Chaos</div>
+                            <div class="mode-sub">Low-grav &amp; bombs</div>
                         </button>
                     </div>
 
-                    <button id="btnSolo" class="btn-press w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white rounded-xl py-3 px-4 text-xs sm:text-sm font-bold flex items-center justify-between">
-                        <span>Play Solo vs. Bot</span>
-                        <span class="mono text-sky-300">PRACTICE →</span>
-                    </button>
-
-                    <div class="pt-2 flex items-center justify-between gap-2 text-xs border-t border-white/10">
-                        <div class="flex items-center gap-3">
-                            <button id="btnOverride" class="mono text-[11px] text-slate-300 hover:text-white">
-                                CONTROLS: <span id="inputOverrideLabel" class="text-sky-300 font-bold">AUTO</span>
+                    <div id="lobbyMainActions" class="menu-actions">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button id="btnHost" class="menu-btn menu-btn-host btn-press">
+                                <span class="menu-btn-label">Host Friend Match</span>
+                                <span class="menu-btn-sub">Free P2P room code</span>
                             </button>
-                            <button id="btnGraphics" class="mono text-[11px] text-slate-300 hover:text-white">
-                                GRAPHICS &amp; AUDIO
+                            <button id="btnJoin" class="menu-btn menu-btn-join btn-press">
+                                <span class="menu-btn-label">Join Friend</span>
+                                <span class="menu-btn-sub">Enter a 5-letter code</span>
                             </button>
                         </div>
-                        <span class="mono text-[11px] text-slate-400">NO SERVER HOSTING</span>
-                    </div>
-                </div>
 
-                <div id="lobbyHostPanel" class="hidden space-y-3">
-                    <div class="bg-slate-950/80 border border-white/15 rounded-xl p-4">
-                        <div class="mono text-[10px] uppercase tracking-widest text-slate-400 mb-1">ROOM CODE</div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="roomCodeText" class="mono text-3xl font-extrabold tracking-widest text-white">-----</span>
-                            <button id="btnCopyCode" class="btn-press bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-lg mono text-xs font-bold">
-                                COPY
+                        <button id="btnSolo" class="menu-btn menu-btn-solo btn-press">
+                            <span><strong>Play Solo vs. Bot</strong><em>Warm up on the ice</em></span>
+                            <span class="menu-btn-arrow mono">PRACTICE →</span>
+                        </button>
+
+                        <div class="menu-utility">
+                            <button id="btnOverride" class="mono">
+                                CONTROLS: <span id="inputOverrideLabel">AUTO</span>
                             </button>
+                            <button id="btnGraphics" class="mono">GRAPHICS &amp; AUDIO</button>
                         </div>
-                        <div id="copyMsg" class="mono text-[11px] text-emerald-300 h-4 mt-1"></div>
                     </div>
-                    <div id="hostWaitMsg" class="mono text-xs text-sky-300 animate-pulse">Waiting for friend to join…</div>
-                    <button id="btnHostBack" class="mono text-xs text-slate-400 hover:text-white">← Back</button>
-                </div>
 
-                <div id="lobbyJoinPanel" class="hidden space-y-3">
-                    <div>
-                        <label class="mono text-[10px] uppercase tracking-widest text-slate-400 block mb-1.5">ENTER 5-LETTER CODE</label>
-                        <input id="joinCodeInput" type="text" maxlength="5" placeholder="ABCDE" autocomplete="off" spellcheck="false"
-                            class="w-full bg-slate-950/80 border border-white/20 rounded-xl px-4 py-3 mono text-2xl font-bold uppercase tracking-widest text-white focus:outline-none focus:border-emerald-400">
+                    <div id="lobbyHostPanel" class="hidden space-y-3 menu-panel">
+                        <div class="room-code-box">
+                            <div class="menu-label mono">ROOM CODE</div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="roomCodeText" class="mono text-3xl font-extrabold tracking-widest text-white">-----</span>
+                                <button id="btnCopyCode" class="btn-press bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-lg mono text-xs font-bold">COPY</button>
+                            </div>
+                            <div id="copyMsg" class="mono text-[11px] text-emerald-300 h-4 mt-1"></div>
+                        </div>
+                        <div id="hostWaitMsg" class="mono text-xs text-sky-300 animate-pulse">Waiting for friend to join…</div>
+                        <button id="btnHostBack" class="mono text-xs text-slate-400 hover:text-white">← Back</button>
                     </div>
-                    <div id="joinStatusMsg" class="mono text-xs text-amber-300 h-4"></div>
-                    <div class="flex gap-2">
-                        <button id="btnJoinBack" class="btn-press bg-white/10 hover:bg-white/15 text-white px-4 py-3 rounded-xl text-xs font-bold">Back</button>
-                        <button id="btnConnect" class="btn-press flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl text-sm font-bold">Connect</button>
-                    </div>
-                </div>
 
-                <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 mono text-[10px] text-slate-500">
-                    <span>BUILD 2.0 // REALISM PASS</span>
-                    <a href="lighttag/" class="text-slate-400 hover:text-white">ALSO: LIGHT TAG →</a>
-                </div>
+                    <div id="lobbyJoinPanel" class="hidden space-y-3 menu-panel">
+                        <div>
+                            <label class="mono text-[10px] uppercase tracking-widest text-slate-400 block mb-1.5">ENTER 5-LETTER CODE</label>
+                            <input id="joinCodeInput" type="text" maxlength="5" placeholder="ABCDE" autocomplete="off" spellcheck="false"
+                                class="w-full bg-slate-950/80 border border-white/20 rounded-xl px-4 py-3 mono text-2xl font-bold uppercase tracking-widest text-white focus:outline-none focus:border-emerald-400">
+                        </div>
+                        <div id="joinStatusMsg" class="mono text-xs text-amber-300 h-4"></div>
+                        <div class="flex gap-2">
+                            <button id="btnJoinBack" class="btn-press bg-white/10 hover:bg-white/15 text-white px-4 py-3 rounded-xl text-xs font-bold">Back</button>
+                            <button id="btnConnect" class="btn-press flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl text-sm font-bold">Connect</button>
+                        </div>
+                    </div>
+
+                    <div class="menu-card-foot mono">
+                        <span>BUILD 2.1 // SEASON OF THE SNOWFLAKE</span>
+                        <a href="lighttag/">ALSO: LIGHT TAG →</a>
+                    </div>
+                </section>
             </div>
         </div>
     </div>
@@ -371,16 +461,14 @@
     </div>
 
     <noscript>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-white p-8 text-center">
-            This game needs JavaScript and WebGL.
-        </div>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-white p-8 text-center">This game needs JavaScript and WebGL.</div>
     </noscript>
 
-    <script src="assets/lib/three.min.js?v=2.0"></script>
-    <script src="assets/lib/GLTFLoader.js?v=2.0"></script>
-    <script src="assets/lib/RGBELoader.js?v=2.0"></script>
-    <script src="assets/lib/RoundedBoxGeometry.js?v=2.0"></script>
-    <script src="assets/lib/peerjs.min.js?v=2.0"></script>
-    <script src="game.js?v=2.0"></script>
+    <script src="assets/lib/three.min.js?v=2.1"></script>
+    <script src="assets/lib/GLTFLoader.js?v=2.1"></script>
+    <script src="assets/lib/RGBELoader.js?v=2.1"></script>
+    <script src="assets/lib/RoundedBoxGeometry.js?v=2.1"></script>
+    <script src="assets/lib/peerjs.min.js?v=2.1"></script>
+    <script src="game.js?v=2.1"></script>
 </body>
 </html>

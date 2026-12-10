@@ -1,6 +1,6 @@
 # CREDITS
 
-NORTH POLE SHOWDOWN — build 2.0 (realism pass), and LIGHT TAG — build 1.3.
+NORTH POLE SHOWDOWN — build 2.1 (grenade, balance and art pass), and LIGHT TAG — build 1.3.
 
 The game code is MIT licensed. See [LICENSE](LICENSE). Every third-party file ships under its
 own licence; this page lists all of them.
@@ -61,6 +61,21 @@ domain). Credit is given anyway.
 | File | Source | Licence |
 | --- | --- | --- |
 | `assets/hdr/winter_field_2k.hdr` (Horn-Koppe Snow, 2K Radiance) | [Poly Haven](https://polyhaven.com/a/horn-koppe_snow) | CC0 |
+
+## Original art
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `assets/ui/key-art.jpg` | Made for this project with an image generation model. No third-party art. | Original work, MIT with the game code |
+
+The loader crest, snowflake sprite, candy cane texture, footprints and all weapon and cabin
+geometry are drawn in code or in a canvas at run time.
+
+## Design reference
+
+[claude-game-skills](https://github.com/Xyloforge/claude-game-skills) by Xyloforge was used as
+a design checklist for feedback, menu hierarchy, telegraphs and 3D budget. No files from that
+repository are copied into this game.
 
 ## Sound
 

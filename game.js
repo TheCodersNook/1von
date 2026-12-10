@@ -18,14 +18,21 @@
 
     const ARENA_RADIUS = 40;
     const SCORE_TO_WIN = 5;
-    const BUILD_TAG = '2.0';
+    const BUILD_TAG = '2.1';
     const ASSET_V = '?v=' + BUILD_TAG;
 
+    /* Balance targets: every weapon kills in about one second of clean hits.
+       Daggers: 2 hits at 3.6 m. Pistol: 4 hits, exact at range. Rifle: 9 hits,
+       automatic but spread. Grenade: 80 at the core down to 24 at the rim. */
     const ARSENAL = [
-        { id: 0, name: 'Candy Cane Daggers', damage: 45, cooldownMs: 300, range: 4.3, recoil: 0.015, aimFov: 68 },
-        { id: 1, name: 'Christmas Tree Pistol', damage: 28, cooldownMs: 210, speed: 66, recoil: 0.025, aimFov: 56 },
-        { id: 2, name: 'Snowball Automatic Rifle', damage: 15, cooldownMs: 105, speed: 78, recoil: 0.012, aimFov: 52 }
+        { id: 0, name: 'Candy Cane Daggers', damage: 50, cooldownMs: 340, range: 3.6, recoil: 0.02, aimFov: 70 },
+        { id: 1, name: 'Christmas Tree Pistol', damage: 30, cooldownMs: 270, speed: 72, recoil: 0.028, aimFov: 58 },
+        { id: 2, name: 'Snowball Automatic Rifle', damage: 12, cooldownMs: 96, speed: 82, recoil: 0.013, aimFov: 54 }
     ];
+    const GRENADE = {
+        max: 2, fuse: 1.5, radius: 7, maxDamage: 80, minDamage: 24,
+        throwSpeed: 13, cooldown: 0.8, gravity: 22
+    };
 
     const $ = function (id) { return document.getElementById(id); };
     const clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -59,7 +66,10 @@
         lastShotMs: 0,
         hasRudolphBomb: false,
         speedTimer: 0,
-        spellCd: 0
+        spellCd: 0,
+        grenades: GRENADE.max,
+        grenadeCd: 0,
+        stepSide: 1
     };
 
     const rival = {
@@ -68,6 +78,7 @@
         yaw: Math.PI / 2,
         hp: 100, score: 0,
         lastShotMs: 0,
+        grenadeCd: 7,
         moveSpeed: 0
     };
 
@@ -79,6 +90,11 @@
     const activeRudolphs = [];
     const activePickups = [];
     const burstParticles = [];
+    const activeGrenades = [];
+    const snowflakeFx = [];
+    const shockRings = [];
+    const footprints = [];
+    let cameraShake = 0;
 
     const colliders = [];
 
@@ -456,6 +472,387 @@
 
     let MAT = null;
 
+    /* ------------------------------------------------------- snowflake blast FX */
+
+    let snowflakeTexture = null;
+    function getSnowflakeTexture() {
+        if (snowflakeTexture) return snowflakeTexture;
+        snowflakeTexture = makeCanvasTexture(256, 256, function (ctx, w, h) {
+            ctx.clearRect(0, 0, w, h);
+            ctx.translate(w / 2, h / 2);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(238, 250, 255, 1)';
+            ctx.shadowColor = 'rgba(166, 224, 255, .95)';
+            ctx.shadowBlur = 12;
+            for (let i = 0; i < 6; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI) / 3);
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -100);
+                ctx.stroke();
+                const branches = [[-32, 27], [-57, 22], [-80, 15]];
+                for (let b = 0; b < branches.length; b++) {
+                    const by = branches[b][0];
+                    const bl = branches[b][1];
+                    ctx.lineWidth = 3.2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, by);
+                    ctx.lineTo(-bl, by - bl * 0.9);
+                    ctx.moveTo(0, by);
+                    ctx.lineTo(bl, by - bl * 0.9);
+                    ctx.stroke();
+                    ctx.lineWidth = 1.7;
+                    ctx.beginPath();
+                    ctx.moveTo(-bl * 0.55, by - bl * 0.55);
+                    ctx.lineTo(-bl * 0.88, by - bl * 0.3);
+                    ctx.moveTo(bl * 0.55, by - bl * 0.55);
+                    ctx.lineTo(bl * 0.88, by - bl * 0.3);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.stroke();
+        });
+        return snowflakeTexture;
+    }
+
+    function spawnSnowflakeExplosion(x, y, z) {
+        const tex = getSnowflakeTexture();
+
+        // Six big arms fly out in a ring, with smaller flakes between them.
+        for (let i = 0; i < 18; i++) {
+            const big = i < 6;
+            const ang = big ? (i / 6) * Math.PI * 2 : Math.random() * Math.PI * 2;
+            const spd = big ? 9.4 : 4.2 + Math.random() * 4.2;
+            const mat = new THREE.SpriteMaterial({
+                map: tex, color: big ? 0x9fd8ff : 0xbfe8ff,
+                transparent: true, opacity: 0.95, depthWrite: false,
+                blending: THREE.AdditiveBlending, fog: false
+            });
+            const sprite = new THREE.Sprite(mat);
+            const sc = big ? 1.7 : 0.5 + Math.random() * 0.35;
+            sprite.scale.setScalar(sc);
+            sprite.position.set(x, y, z);
+            scene.add(sprite);
+            snowflakeFx.push({
+                sprite: sprite,
+                vx: Math.cos(ang) * spd,
+                vy: (big ? 0.9 : 0.4) + Math.random() * 2.4,
+                vz: Math.sin(ang) * spd,
+                spin: (Math.random() - 0.5) * 3.2,
+                ttl: big ? 1.05 : 0.75 + Math.random() * 0.45,
+                life: big ? 1.05 : 1.1,
+                grow: big ? 0.9 : 0.25,
+                base: sc,
+                drag: 0.90
+            });
+        }
+
+        // Central flash.
+        const flashMat = new THREE.SpriteMaterial({
+            map: getSoftSprite(), color: 0xdff4ff, transparent: true, opacity: 0.95,
+            depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+        });
+        const flash = new THREE.Sprite(flashMat);
+        flash.position.set(x, y, z);
+        flash.scale.setScalar(1.2);
+        scene.add(flash);
+        snowflakeFx.push({ sprite: flash, vx: 0, vy: 0, vz: 0, spin: 0, ttl: 0.2, life: 0.2, grow: 7, base: 1.2, drag: 1 });
+
+        // Two expanding rings: one flat on the snow, one upright.
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xbfe8ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+            depthWrite: false, blending: THREE.AdditiveBlending, fog: false
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.69, 56), ringMat.clone());
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(x, Math.max(0.09, y - 0.55), z);
+        ring.material.color.setHex(0x9fd8ff);
+        scene.add(ring);
+        shockRings.push({ mesh: ring, ttl: 0.55, life: 0.55, grow: 7, base: 1 });
+
+        const ring2 = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48), ringMat.clone());
+        ring2.position.set(x, y, z);
+        ring2.rotation.set(1.2, 0.4, 0.2);
+        scene.add(ring2);
+        shockRings.push({ mesh: ring2, ttl: 0.5, life: 0.5, grow: 6, base: 1 });
+
+        spawnBurst(x, y, z, 0xdff4ff, 30, { speed: 13, size: 0.12, life: 1.15, additive: true, gravity: 7 });
+        spawnBurst(x, y, z, 0x9fd8ff, 14, { speed: 7.5, size: 0.17, life: 1.4, additive: true, gravity: 4 });
+        spawnBurst(x, Math.max(0.2, y - 0.6), z, 0xffffff, 12, { speed: 5.5, size: 0.16, life: 1.0, gravity: 5 });
+
+        const light = new THREE.PointLight(0xbfe6ff, 16, 28, 2);
+        light.position.set(x, y + 0.3, z);
+        scene.add(light);
+        setTimeout(function () { scene.remove(light); }, 190);
+    }
+
+    function updateSnowflakeFx(dt) {
+        for (let i = snowflakeFx.length - 1; i >= 0; i--) {
+            const p = snowflakeFx[i];
+            p.ttl -= dt;
+            p.sprite.position.x += p.vx * dt;
+            p.sprite.position.y += p.vy * dt;
+            p.sprite.position.z += p.vz * dt;
+            p.vx *= p.drag;
+            p.vz *= p.drag;
+            p.vy = p.vy * p.drag - 1.6 * dt;
+            p.sprite.material.rotation += p.spin * dt;
+            const k = 1 - Math.max(0, p.ttl) / p.life;
+            p.sprite.scale.setScalar(p.base + k * p.grow);
+            p.sprite.material.opacity = Math.max(0, p.ttl / p.life) * 0.95;
+            if (p.ttl <= 0) {
+                scene.remove(p.sprite);
+                p.sprite.material.dispose();
+                snowflakeFx.splice(i, 1);
+            }
+        }
+        for (let i = shockRings.length - 1; i >= 0; i--) {
+            const r = shockRings[i];
+            r.ttl -= dt;
+            const k = 1 - Math.max(0, r.ttl) / r.life;
+            r.mesh.scale.setScalar(r.base + k * r.grow);
+            r.mesh.material.opacity = Math.max(0, 1 - k) * 0.5;
+            if (r.ttl <= 0) {
+                scene.remove(r.mesh);
+                r.mesh.geometry.dispose();
+                r.mesh.material.dispose();
+                shockRings.splice(i, 1);
+            }
+        }
+    }
+
+    /* --------------------------------------------------------- damage numbers */
+
+    function showDamageNumber(x, y, z, amount, kind) {
+        const layer = $('damageLayer');
+        if (!layer) return;
+        const v = new THREE.Vector3(x, y, z).project(camera);
+        if (v.z > 1) return;
+        const el = document.createElement('div');
+        el.className = 'dmg-num' + (kind === 'big' ? ' big' : (kind === 'ice' ? ' ice' : ''));
+        el.textContent = amount;
+        el.style.left = (v.x * 0.5 + 0.5) * window.innerWidth + 'px';
+        el.style.top = (-v.y * 0.5 + 0.5) * window.innerHeight + 'px';
+        layer.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 920);
+    }
+
+    /* -------------------------------------------------------------- footfalls */
+
+    let footprintTexture = null;
+    function getFootprintTexture() {
+        if (footprintTexture) return footprintTexture;
+        footprintTexture = makeCanvasTexture(64, 64, function (ctx, w, h) {
+            const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+            g.addColorStop(0, 'rgba(24, 38, 54, .85)');
+            g.addColorStop(0.55, 'rgba(38, 56, 74, .5)');
+            g.addColorStop(1, 'rgba(60, 80, 100, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h / 2, w * 0.3, h * 0.44, 0, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        return footprintTexture;
+    }
+
+    function stampFootprint(x, z, yaw, side) {
+        if (footprints.length >= 44) {
+            const old = footprints.shift();
+            scene.remove(old.mesh);
+            old.mesh.material.dispose();
+        }
+        const mat = new THREE.MeshBasicMaterial({
+            map: getFootprintTexture(), transparent: true, opacity: 0.14,
+            depthWrite: false, color: 0xc4d6e4, fog: true,
+            polygonOffset: true, polygonOffsetFactor: -3
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.3), mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.rotation.z = -yaw;
+        const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        mesh.position.set(x + rx * 0.15 * side, 0.035, z + rz * 0.15 * side);
+        scene.add(mesh);
+        footprints.push({ mesh: mesh, ttl: 11, life: 11 });
+    }
+
+    function updateFootprints(dt) {
+        for (let i = footprints.length - 1; i >= 0; i--) {
+            const f = footprints[i];
+            f.ttl -= dt;
+            if (f.ttl < 3) f.mesh.material.opacity = Math.max(0, f.ttl / 3) * 0.2;
+            if (f.ttl <= 0) {
+                scene.remove(f.mesh);
+                f.mesh.geometry.dispose();
+                f.mesh.material.dispose();
+                footprints.splice(i, 1);
+            }
+        }
+    }
+
+    /* --------------------------------------------------------------- grenades */
+
+    function spawnGrenade(x, y, z, vx, vy, vz, fromLocal) {
+        const g = new THREE.Group();
+        const ball = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(0.165, 2),
+            stdMat({ color: 0xeaf6ff, roughness: 0.6, metalness: 0.05, emissive: 0x2c5570, emissiveIntensity: 0.6, env: 0.7 })
+        );
+        ball.castShadow = true;
+        g.add(ball);
+        const band = new THREE.Mesh(
+            new THREE.TorusGeometry(0.17, 0.018, 6, 20),
+            stdMat({ color: 0xbfe7ff, metalness: 0.45, roughness: 0.3, emissive: 0x2d7ea8, emissiveIntensity: 1.1 })
+        );
+        band.rotation.x = Math.PI / 2;
+        g.add(band);
+        const spark = makeGlowSprite(0xbfe8ff, 0.3, 0.95);
+        spark.position.set(0, 0.22, 0);
+        g.add(spark);
+        g.position.set(x, y, z);
+        scene.add(g);
+        activeGrenades.push({
+            mesh: g, spark: spark, x: x, y: y, z: z,
+            vx: vx, vy: vy, vz: vz,
+            fromLocal: fromLocal, ttl: GRENADE.fuse,
+            spin: (Math.random() - 0.5) * 9
+        });
+    }
+
+    function throwGrenade() {
+        if (!matchActive || matchOver || settingsOpen) return;
+        if (player.grenadeCd > 0 || player.grenades <= 0) return;
+        initAudio();
+        player.grenades -= 1;
+        player.grenadeCd = GRENADE.cooldown;
+        player.recoilOffset = Math.min(1, player.recoilOffset + 0.22);
+        updateGrenadeHud();
+        sfx('grenade_throw', 0);
+        const yaw = player.yaw;
+        const pitch = player.pitch + 0.11;
+        const dx = -Math.sin(yaw) * Math.cos(pitch);
+        const dy = Math.sin(pitch);
+        const dz = -Math.cos(yaw) * Math.cos(pitch);
+        spawnGrenade(
+            player.x + dx * 0.55, player.y - 0.1, player.z + dz * 0.55,
+            dx * GRENADE.throwSpeed, dy * GRENADE.throwSpeed + 2.2, dz * GRENADE.throwSpeed,
+            true
+        );
+        showCallout('SNOWFLAKE OUT', 700);
+        if (!soloBot) {
+            sendPeerMsg({ type: 'grenade', x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch });
+        }
+    }
+
+    function grenadeDamageAt(x, z, target) {
+        const d = Math.hypot(target.x - x, target.z - z);
+        if (d > GRENADE.radius) return 0;
+        const f = 1 - d / GRENADE.radius;
+        return Math.round(GRENADE.minDamage + (GRENADE.maxDamage - GRENADE.minDamage) * Math.pow(f, 0.8));
+    }
+
+    function explodeGrenade(g) {
+        const ex = g.x, ey = Math.max(0.3, g.y), ez = g.z;
+        const distToPlayer = Math.hypot(ex - player.x, ez - player.z);
+        explodeGrenadeFx(ex, ey, ez);
+        sfx('grenade_boom', distToPlayer);
+        cameraShake = Math.max(cameraShake, clamp(1 - distToPlayer / 22, 0, 1) * 0.85);
+        if (distToPlayer < 9) flashScreen('rgba(190, 232, 255, 0.28)');
+
+        if (g.fromLocal) {
+            if (soloBot) {
+                const dmg = grenadeDamageAt(ex, ez, rival);
+                if (dmg > 0) {
+                    showHitmarker();
+                    showDamageNumber(rival.x, 1.7, rival.z, dmg, 'ice');
+                    inflictRivalDamage(dmg);
+                    showCallout('SNOWFLAKE BLAST  -' + dmg, 1300);
+                }
+            }
+        } else {
+            const dmg = grenadeDamageAt(ex, ez, player);
+            if (dmg > 0) {
+                inflictLocalDamage(dmg);
+                showCallout('FROSTBITE  -' + dmg, 1200);
+            }
+        }
+    }
+
+    function explodeGrenadeFx(x, y, z) {
+        spawnSnowflakeExplosion(x, y, z);
+        // A low ground burst so the snow itself reacts.
+        spawnBurst(x, 0.15, z, 0xf4fbff, 60, { speed: 8.5, size: 0.2, life: 0.9, gravity: 6 });
+        spawnBurst(x, 0.1, z, 0xcfe9ff, 28, { speed: 4.2, size: 0.26, life: 1.3, gravity: 2 });
+    }
+
+    function updateGrenades(dt) {
+        for (let i = activeGrenades.length - 1; i >= 0; i--) {
+            const g = activeGrenades[i];
+            g.ttl -= dt;
+            g.vy -= GRENADE.gravity * dt;
+            g.x += g.vx * dt;
+            g.y += g.vy * dt;
+            g.z += g.vz * dt;
+            const bound = ARENA_RADIUS - 0.8;
+            if (Math.abs(g.x) > bound) { g.x = clamp(g.x, -bound, bound); g.vx *= -0.32; }
+            if (Math.abs(g.z) > bound) { g.z = clamp(g.z, -bound, bound); g.vz *= -0.32; }
+            if (g.y < 0.16) {
+                g.y = 0.16;
+                if (g.vy < -1.4) {
+                    g.vy = -g.vy * 0.4;
+                    g.vx *= 0.7;
+                    g.vz *= 0.7;
+                    sfx('grenade_bounce', 0);
+                } else {
+                    g.vy = 0;
+                    g.vx *= 0.8;
+                    g.vz *= 0.8;
+                }
+            }
+            if (g.y < 4.2) {
+                for (let c = 0; c < colliders.length; c++) {
+                    const col = colliders[c];
+                    const dx = g.x - col.x;
+                    const dz = g.z - col.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d < col.r * 0.9 && d > 0.0001) {
+                        g.x = col.x + (dx / d) * col.r * 0.9;
+                        g.z = col.z + (dz / d) * col.r * 0.9;
+                        g.vx *= -0.3;
+                        g.vz *= -0.3;
+                        break;
+                    }
+                }
+            }
+            g.mesh.position.set(g.x, g.y, g.z);
+            g.mesh.rotation.x += g.spin * dt;
+            g.mesh.rotation.z += g.spin * 0.6 * dt;
+            g.spark.material.opacity = 0.55 + Math.sin(g.ttl * 34) * 0.35;
+
+            if (g.ttl <= 0) {
+                explodeGrenade(g);
+                scene.remove(g.mesh);
+                activeGrenades.splice(i, 1);
+            }
+        }
+    }
+
+    function updateGrenadeHud() {
+        const count = Math.max(0, player.grenades);
+        if ($('grenadeCount')) $('grenadeCount').innerText = String(count);
+        if ($('mobileGrenadeCount')) $('mobileGrenadeCount').innerText = String(count);
+        const btn = $('grenadeBtn');
+        if (btn) {
+            btn.classList.toggle('is-empty', count <= 0);
+            btn.classList.toggle('is-ready', count > 0);
+        }
+    }
+
     function buildMaterials() {
         const snow = assets.tex.snow, snowNor = assets.tex.snowNor, snowRough = assets.tex.snowRough;
         const wood = assets.tex.wood, woodNor = assets.tex.woodNor, woodRough = assets.tex.woodRough;
@@ -566,7 +963,7 @@
             map: snow, normal: snowNor, repeat: [4, 4], color: 0xe8f2fb, roughness: 0.92, env: 0.4, flat: true
         });
         const mountainMat = stdMat({
-            map: snow, normal: snowNor, repeat: [22, 22], color: 0xc7d6e6, roughness: 0.95, env: 0.55, flat: true
+            map: snow, normal: snowNor, repeat: [22, 22], color: 0x5a6f86, roughness: 0.98, env: 0.3, flat: true
         });
         const glowWarm = new THREE.MeshBasicMaterial({ color: 0xffc47a, fog: false });
         const glowRed = new THREE.MeshBasicMaterial({ color: 0xff5a3c, fog: false });
@@ -886,6 +1283,36 @@
             const berry = part(new THREE.SphereGeometry(0.045, 6, 5), MAT.red, Math.cos(a) * 0.33, 2.15 + Math.sin(a) * 0.33, -D / 2 - 0.06);
             berry.castShadow = false;
         }
+
+        // Corner posts make the shell read as stacked logs, not a box.
+        [-1, 1].forEach(function (sx) {
+            [-1, 1].forEach(function (sz) {
+                part(rbox(0.17, H + 0.06, 0.17, 0.02, 1), MAT.woodDark, sx * (W / 2), 0.45 + H / 2, sz * (D / 2));
+            });
+        });
+
+        // Side windows with sills, so every approach sees a lit cabin.
+        [-1, 1].forEach(function (s) {
+            const wx = s * (W / 2 + 0.14);
+            part(new THREE.BoxGeometry(0.06, 0.95, 1.15), MAT.window, wx, 2.0, 0);
+            part(new THREE.BoxGeometry(0.045, 0.95, 0.05), MAT.woodDark, wx + s * 0.02, 2.0, 0);
+            part(new THREE.BoxGeometry(0.045, 0.05, 1.15), MAT.woodDark, wx + s * 0.02, 2.0, 0);
+            part(rbox(0.14, 0.09, 1.32, 0.01, 1), MAT.wood, wx, 2.52, 0);
+            part(rbox(0.16, 0.08, 1.36, 0.01, 1), MAT.snowCap, wx, 2.6, 0);
+            part(rbox(0.14, 0.09, 1.32, 0.01, 1), MAT.wood, wx, 1.48, 0);
+            const glow = makeGlowSprite(0xffb066, 0.8, 0.18);
+            glow.position.set(s * (W / 2 + 0.42), 2.0, 0);
+            g.add(glow);
+        });
+
+        // Porch lamp beside the door.
+        const lampBracket = part(new THREE.BoxGeometry(0.07, 0.07, 0.28), MAT.darkSteel, 0.95, 2.62, -D / 2 - 0.16);
+        lampBracket.castShadow = false;
+        const porchBulb = part(new THREE.SphereGeometry(0.075, 10, 8), MAT.ember, 0.95, 2.5, -D / 2 - 0.32);
+        porchBulb.castShadow = false;
+        const porchGlow = makeGlowSprite(0xffb066, 0.55, 0.45);
+        porchGlow.position.set(0.95, 2.5, -D / 2 - 0.34);
+        g.add(porchGlow);
 
         // Windows, frames and warm interior light.
         [-2.0, 2.0].forEach(function (x) {
@@ -1298,10 +1725,24 @@
         const lightCloud = new THREE.Points(glowGeo, glowMat);
         g.add(lightCloud);
 
-        // Star topper.
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), MAT.gold);
+        // Star topper: a real five-point star with a beveled edge.
+        const starShape = new THREE.Shape();
+        for (let si = 0; si < 10; si++) {
+            const sr = si % 2 === 0 ? 0.64 : 0.26;
+            const sa = -Math.PI / 2 + (si * Math.PI) / 5;
+            if (si === 0) starShape.moveTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+            else starShape.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+        }
+        starShape.closePath();
+        const starGeo = new THREE.ExtrudeGeometry(starShape, {
+            depth: 0.12, steps: 1, bevelEnabled: true, bevelSegments: 1,
+            bevelSize: 0.028, bevelThickness: 0.028
+        });
+        starGeo.center();
+        const star = new THREE.Mesh(starGeo, MAT.gold);
         star.position.y = 11.65;
         star.castShadow = true;
+        treeStar = star;
         g.add(star);
         const halo = makeGlowSprite(0xffd38a, 1.9, 0.34);
         halo.position.y = 11.65;
@@ -1312,7 +1753,11 @@
         g.add(starLight);
 
         // Presents around the plinth.
-        const giftColors = [MAT.red, MAT.green, MAT.gold];
+        const giftColors = [
+            stdMat({ color: 0xd42626, roughness: 0.36, env: 0.9 }),
+            stdMat({ color: 0x166b45, roughness: 0.42, env: 0.8 }),
+            stdMat({ color: 0xf0b43c, metalness: 0.35, roughness: 0.3, env: 1.1 })
+        ];
         for (let i = 0; i < 9; i++) {
             const a = (i / 9) * Math.PI * 2 + 0.3;
             const r = 4.35 + (i % 3) * 0.35;
@@ -1342,7 +1787,7 @@
     function buildBackdrop() {
         const dummy = new THREE.Object3D();
         const count = 330;
-        const tiers = 3;
+        const tiers = 4;
         const trunkGeo = new THREE.CylinderGeometry(0.12, 0.24, 2.4, 5);
         const coneGeo = new THREE.ConeGeometry(1, 1, 7, 1);
         const trunks = new THREE.InstancedMesh(trunkGeo, MAT.bark, count);
@@ -1367,18 +1812,20 @@
 
             for (let t = 0; t < tiers; t++) {
                 const tf = t / tiers;
-                const tierW = w * (1 - tf * 0.56);
-                const tierH = h * (0.54 - tf * 0.09);
-                const cy = 0.7 + h * (0.25 + tf * 0.25);
+                const tierW = w * (1 - tf * 0.56) * (0.92 + Math.random() * 0.16);
+                const tierH = h * (0.56 - tf * 0.07);
+                const cy = 0.62 + h * (0.2 + tf * 0.21);
+                const jx = Math.cos(i * 1.7 + t * 2.3) * w * 0.09;
+                const jz = Math.sin(i * 2.1 + t * 1.3) * w * 0.09;
 
-                dummy.position.set(x, cy, z);
+                dummy.position.set(x + jx, cy, z + jz);
                 dummy.rotation.set(0, Math.random() * Math.PI, 0);
                 dummy.scale.set(tierW, tierH, tierW);
                 dummy.updateMatrix();
                 foliage.setMatrixAt(i * tiers + t, dummy.matrix);
 
-                dummy.position.set(x, cy + tierH * 0.30, z);
-                const snowScale = (snowTop && t === tiers - 1) ? 0.42 : 0.001;
+                dummy.position.set(x + jx, cy + tierH * 0.30, z + jz);
+                const snowScale = (snowTop && t >= tiers - 2) ? (0.4 - t * 0.03) : 0.001;
                 dummy.scale.set(tierW * snowScale, tierH * 0.11, tierW * snowScale);
                 dummy.updateMatrix();
                 snowCaps.setMatrixAt(i * tiers + t, dummy.matrix);
@@ -1390,6 +1837,25 @@
         foliage.castShadow = false;
         snowCaps.castShadow = false;
         scene.add(trunks, foliage, snowCaps);
+
+        // Real ridgelines instead of a flat horizon.
+        const peakGeo = new THREE.ConeGeometry(1, 1, 6, 1);
+        const peaks = new THREE.InstancedMesh(peakGeo, MAT.mountain, 58);
+        for (let p = 0; p < 58; p++) {
+            const a = (p / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+            const r = 150 + Math.random() * 76;
+            const ph = 10 + Math.random() * 19;
+            const pw = 28 + Math.random() * 38;
+            dummy.position.set(Math.cos(a) * r, ph * 0.5 - 5, Math.sin(a) * r);
+            dummy.rotation.set(0, Math.random() * Math.PI, 0);
+            dummy.scale.set(pw, ph, pw * (0.7 + Math.random() * 0.4));
+            dummy.updateMatrix();
+            peaks.setMatrixAt(p, dummy.matrix);
+        }
+        peaks.instanceMatrix.needsUpdate = true;
+        peaks.castShadow = false;
+        peaks.receiveShadow = false;
+        scene.add(peaks);
     }
 
     /* ------------------------------------------------------------ ground detail */
@@ -1549,7 +2015,6 @@
         buildTree();
         buildStringLights();
         buildBackdrop();
-        scatterDrifts();
         buildSnowfall();
     }
 
@@ -1564,15 +2029,16 @@
     let daggerRight = null;
     let daggerLeft = null;
     let pistolSlide = null;
+    let treeStar = null;
 
     function buildViewmodels() {
         const gunMetal = stdMat({
             map: assets.tex.metal, normal: assets.tex.metalNor, rough: assets.tex.metalRough,
-            repeat: [1.5, 1.5], color: 0x2b3038, metalness: 0.88, roughness: 0.38, env: 1.1, normalScale: 0.7
+            repeat: [1.5, 1.5], color: 0x454c56, metalness: 0.86, roughness: 0.4, env: 1.45, normalScale: 0.7
         });
         const polymer = stdMat({
             map: assets.tex.metal, normal: assets.tex.metalNor, rough: assets.tex.metalRough,
-            repeat: [2, 2], color: 0x171b21, metalness: 0.12, roughness: 0.72, env: 0.55, normalScale: 1.1
+            repeat: [2, 2], color: 0x23272e, metalness: 0.12, roughness: 0.7, env: 0.85, normalScale: 1.1
         });
         const woodGrip = stdMat({
             map: assets.tex.wood, normal: assets.tex.woodNor, rough: assets.tex.woodRough,
@@ -1581,37 +2047,90 @@
         const candyRed = stdMat({ color: 0xc11f1f, roughness: 0.42, metalness: 0.08, env: 0.8 });
         const candyWhite = stdMat({ color: 0xf5f1e6, roughness: 0.36, metalness: 0.04, env: 0.8 });
         const bladeSteel = stdMat({ color: 0xc3ccd5, metalness: 0.92, roughness: 0.32, env: 0.8 });
+        const gloveMat = stdMat({ color: 0x241b16, roughness: 0.82, metalness: 0.05, env: 0.25 });
+        const sleeveMat = stdMat({ color: 0x2a1a1a, roughness: 0.92, metalness: 0, env: 0.2 });
+        const furCuffMat = stdMat({ color: 0xeee7d8, roughness: 1.0, env: 0.2 });
+
+        function addGlovedHand(parent, x, y, z, rx, ry, rz, armless) {
+            const hand = new THREE.Group();
+            const fist = new THREE.Mesh(rbox(0.052, 0.06, 0.088, 0.018, 2), gloveMat);
+            hand.add(fist);
+            const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.028, 3, 6), gloveMat);
+            thumb.position.set(-0.03, 0.01, 0.016);
+            thumb.rotation.z = 0.9;
+            hand.add(thumb);
+            const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 5, 12), furCuffMat);
+            cuff.rotation.x = Math.PI / 2;
+            cuff.position.z = 0.055;
+            hand.add(cuff);
+            if (!armless) {
+                const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.14, 4, 8), sleeveMat);
+                arm.position.set(0, -0.04, 0.1);
+                arm.rotation.x = 1.02;
+                hand.add(arm);
+            }
+            hand.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+            hand.position.set(x, y, z);
+            hand.rotation.set(rx || 0, ry || 0, rz || 0);
+            parent.add(hand);
+        }
 
         /* --- Candy cane daggers ------------------------------------------------- */
+        let candyTexture = null;
+        function getCandyTexture() {
+            if (candyTexture) return candyTexture;
+            candyTexture = makeCanvasTexture(64, 256, function (ctx, w, h) {
+                ctx.fillStyle = '#f7f2e7';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#c11f1f';
+                ctx.lineWidth = 20;
+                for (let y = -h; y < h * 2; y += 54) {
+                    ctx.beginPath();
+                    ctx.moveTo(-12, y);
+                    ctx.lineTo(w + 12, y + 36);
+                    ctx.stroke();
+                }
+            });
+            candyTexture.wrapS = THREE.RepeatWrapping;
+            candyTexture.wrapT = THREE.RepeatWrapping;
+            return candyTexture;
+        }
+
         function makeDagger(side) {
             const g = new THREE.Group();
-            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.115, 10), candyWhite);
-            handle.rotation.x = Math.PI / 2;
-            g.add(handle);
-            for (let i = 0; i < 4; i++) {
-                const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0045, 5, 10), candyRed);
-                wrap.position.z = -0.042 + i * 0.027;
-                g.add(wrap);
-            }
-            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.016, 0.02), gunMetal);
-            guard.position.z = -0.064;
-            g.add(guard);
-            const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.019, 8, 6), gunMetal);
-            pommel.position.z = 0.064;
-            g.add(pommel);
-            const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.022, 0.21, 4), bladeSteel);
-            blade.rotation.x = -Math.PI / 2;
-            blade.rotation.z = Math.PI / 4;
-            blade.position.z = -0.165;
-            g.add(blade);
-            g.position.set(side * 0.26, -0.285, -0.58);
-            g.rotation.set(-0.16, side * -0.18, side * -0.10);
+            const caneMat = stdMat({ map: getCandyTexture(), roughness: 0.3, metalness: 0.06, env: 0.9 });
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, -0.2, 0),
+                new THREE.Vector3(0, 0.02, 0),
+                new THREE.Vector3(0, 0.24, 0),
+                new THREE.Vector3(0.01, 0.4, 0),
+                new THREE.Vector3(0.07, 0.49, 0),
+                new THREE.Vector3(0.16, 0.5, 0),
+                new THREE.Vector3(0.22, 0.43, 0)
+            ]);
+            const cane = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.019, 8, false), caneMat);
+            cane.castShadow = false;
+            g.add(cane);
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.1, 8), bladeSteel);
+            tip.position.y = -0.25;
+            tip.rotation.x = Math.PI;
+            g.add(tip);
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 5, 12), MAT.gold);
+            band.rotation.x = Math.PI / 2;
+            band.position.y = -0.17;
+            g.add(band);
+            addGlovedHand(g, 0, -0.02, 0.02, 0.1, 0, 0, true);
+            g.scale.setScalar(0.55);
+            g.position.set(side * 0.3, -0.42, -0.9);
+            g.rotation.set(0.16, side * -0.4, side * -0.2);
+            g.userData.baseZ = -0.9;
+            g.userData.baseX = 0.16;
+            g.userData.baseRZ = side * -0.2;
             return g;
         }
         daggerRight = makeDagger(1);
         daggerLeft = makeDagger(-1);
         fpDaggers.add(daggerRight, daggerLeft);
-        fpDaggers.scale.setScalar(0.92);
         fpDaggers.position.set(0, -0.02, -0.04);
         viewmodelRoot.add(fpDaggers);
 
@@ -1638,11 +2157,12 @@
         pistolMuzzle.rotation.x = Math.PI / 2;
         pistolMuzzle.position.set(0.235, -0.195, -0.545);
         fpPistol.add(pistolMuzzle);
+        addGlovedHand(fpPistol, 0.235, -0.3, -0.33, 0.16, 0.06, 0);
         pistolFlash = makeGlowSprite(0xffcf8a, 0.34, 0.0);
         pistolFlash.position.set(0.235, -0.195, -0.60);
         fpPistol.add(pistolFlash);
-        fpPistol.scale.setScalar(0.84);
-        fpPistol.position.set(0.055, -0.06, -0.25);
+        fpPistol.scale.setScalar(0.76);
+        fpPistol.position.set(0.07, -0.08, -0.38);
         fpPistol.visible = false;
         viewmodelRoot.add(fpPistol);
 
@@ -1704,6 +2224,8 @@
         triggerGuard.position.set(0.24, -0.245, -0.35);
         triggerGuard.rotation.set(Math.PI / 2, 0, 0);
         fpRifle.add(triggerGuard);
+        addGlovedHand(fpRifle, 0.235, -0.245, -0.72, 0.12, -0.2, 0);
+        addGlovedHand(fpRifle, 0.245, -0.3, -0.3, 0.18, 0.1, 0);
 
         rifleFlash = makeGlowSprite(0xffd08a, 0.55, 0.0);
         rifleFlash.position.set(0.24, -0.19, -1.22);
@@ -1712,8 +2234,8 @@
         rifleFlashLight.position.set(0.24, -0.19, -1.22);
         fpRifle.add(rifleFlashLight);
 
-        fpRifle.scale.setScalar(0.7);
-        fpRifle.position.set(0.112, -0.123, -0.378);
+        fpRifle.scale.setScalar(0.62);
+        fpRifle.position.set(0.13, -0.14, -0.55);
         fpRifle.visible = false;
         viewmodelRoot.add(fpRifle);
 
@@ -1751,6 +2273,7 @@
             });
             rivalGroup.add(model);
             rivalModel = model;
+            addFestiveRival(model, scale);
 
             rivalMixer = new THREE.AnimationMixer(model);
             gltf.animations.forEach(function (clip) {
@@ -1792,6 +2315,85 @@
             const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.04), new THREE.MeshBasicMaterial({ color: 0xff4b3a, fog: false }));
             visor.position.set(0, 1.88, -0.19);
             rivalGroup.add(visor);
+        }
+    }
+
+    function addFestiveRival(model, scale) {
+        let headBone = null;
+        let neckBone = null;
+        model.traverse(function (o) {
+            if (!o.isBone) return;
+            const n = o.name.toLowerCase();
+            if (!headBone && n.indexOf('head') !== -1) headBone = o;
+            if (!neckBone && n.indexOf('neck') !== -1) neckBone = o;
+        });
+
+        const boneScale = new THREE.Vector3();
+        const anchor = headBone || neckBone;
+        if (anchor) anchor.getWorldScale(boneScale);
+        const inv = 1 / Math.max(0.0001, boneScale.x || scale);
+        const red = stdMat({ color: 0xb32626, roughness: 0.86, env: 0.3 });
+        const fur = stdMat({ color: 0xf3f0e8, roughness: 0.96, env: 0.2 });
+        const green = stdMat({ color: 0x1f5a3c, roughness: 0.9, env: 0.25 });
+        const wool = stdMat({ color: 0x191d21, roughness: 0.96, env: 0.12 });
+        const goggleGlass = new THREE.MeshStandardMaterial({ color: 0x0a1117, metalness: 0.65, roughness: 0.08, envMapIntensity: 1.4 });
+
+        if (headBone) {
+            // The Mixamo head is a bare white shell. Cover it with a wool balaclava
+            // and snow goggles, so the rival reads as a winter operator.
+            const mask = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), wool);
+            mask.scale.setScalar(inv);
+            mask.position.set(0, 0.165 * inv, 0);
+            mask.castShadow = true;
+            headBone.add(mask);
+
+            const goggles = new THREE.Mesh(rbox(0.245, 0.078, 0.06, 0.022, 2), goggleGlass);
+            goggles.scale.setScalar(inv);
+            goggles.position.set(0, 0.185 * inv, -0.135 * inv);
+            goggles.castShadow = true;
+            headBone.add(goggles);
+            const strap = new THREE.Mesh(new THREE.TorusGeometry(0.168, 0.014, 5, 20), wool);
+            strap.rotation.x = Math.PI / 2;
+            strap.rotation.z = 0.08;
+            strap.scale.setScalar(inv);
+            strap.position.set(0, 0.185 * inv, 0);
+            headBone.add(strap);
+
+            const hat = new THREE.Group();
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.205, 0.5, 12, 1, true), red);
+            cone.position.set(0.045, 0.27, 0);
+            cone.rotation.z = 0.32;
+            hat.add(cone);
+            const brim = new THREE.Mesh(new THREE.TorusGeometry(0.198, 0.045, 6, 20), fur);
+            brim.rotation.x = Math.PI / 2;
+            brim.position.y = 0.075;
+            hat.add(brim);
+            const pom = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), fur);
+            pom.position.set(0.26, 0.49, 0);
+            hat.add(pom);
+            hat.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+            hat.scale.setScalar(inv);
+            hat.position.set(0, 0.19 * inv, -0.015 * inv);
+            hat.rotation.x = -0.1;
+            headBone.add(hat);
+        }
+        if (neckBone) {
+            const scarf = new THREE.Group();
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.055, 8, 22), red);
+            ring.rotation.x = Math.PI / 2;
+            scarf.add(ring);
+            const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.016, 6, 22), fur);
+            stripe.rotation.x = Math.PI / 2;
+            stripe.position.y = 0.02;
+            scarf.add(stripe);
+            const tail = new THREE.Mesh(rbox(0.12, 0.4, 0.04, 0.012, 1), green);
+            tail.position.set(0.13, -0.23, -0.16);
+            tail.rotation.z = 0.18;
+            scarf.add(tail);
+            scarf.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+            scarf.scale.setScalar(inv);
+            scarf.position.y = 0.045 * inv;
+            neckBone.add(scarf);
         }
     }
 
@@ -1944,6 +2546,17 @@
         } else if (kind === 'spell') {
             noiseHit(0, 0.42, 'bandpass', 420, 3200, 0.24, 0.8);
             toneHit(0, 280, 900, 0.28, 0.08, 'sine');
+        } else if (kind === 'grenade_throw') {
+            noiseHit(0, 0.24, 'bandpass', 1100, 260, 0.16 * Math.max(0.4, att), 1.1);
+            toneHit(0.03, 420, 200, 0.18, 0.06 * Math.max(0.4, att), 'sine');
+        } else if (kind === 'grenade_bounce') {
+            noiseHit(0, 0.055, 'highpass', 1500, 3200, 0.08 * att, 0.7);
+        } else if (kind === 'grenade_boom') {
+            const blast = Math.max(0.3, att);
+            noiseHit(0, 0.62, 'lowpass', 1700, 55, 0.48 * blast, 0.6);
+            toneHit(0, 76, 24, 0.58, 0.5 * blast, 'sine');
+            noiseHit(0.02, 0.4, 'highpass', 2200, 5200, 0.15 * blast, 0.8);
+            toneHit(0.05, 1500, 3100, 0.24, 0.04 * blast, 'sine');
         }
     }
 
@@ -2100,17 +2713,17 @@
         const colorHex = kind === 'rudolph_bomb' ? 0xc62828 : (kind === 'eggnog_speed' ? 0xd9a12b : 0x2f8a4e);
         const g = new THREE.Group();
         const boxMat = stdMat({ color: colorHex, roughness: 0.42, metalness: 0.22, env: 0.9 });
-        const box = new THREE.Mesh(rbox(0.62, 0.62, 0.62, 0.04, 2), boxMat);
-        box.castShadow = true;
-        g.add(box);
-        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.2, 0.66), MAT.gold);
-        g.add(ribbon);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.02, 6, 30), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.55, fog: false }));
-        ring.rotation.x = Math.PI / 2;
-        g.add(ring);
-        const glow = makeGlowSprite(colorHex, 0.9, 0.3);
-        g.add(glow);
-        g.position.set(x, 0.95, z);
+                    const box = new THREE.Mesh(rbox(0.46, 0.46, 0.46, 0.035, 2), boxMat);
+            box.castShadow = true;
+            g.add(box);
+            const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.5), MAT.gold);
+            g.add(ribbon);
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.016, 6, 30), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45, fog: false }));
+            ring.rotation.x = Math.PI / 2;
+            g.add(ring);
+            const glow = makeGlowSprite(colorHex, 0.6, 0.26);
+            g.add(glow);
+            g.position.set(x, 0.8, z);
         scene.add(g);
 
         activePickups.push({ kind: kind, x: x, z: z, mesh: g, ring: ring, spin: 0 });
@@ -2125,6 +2738,7 @@
         flashScreen('rgba(200, 30, 24, 0.30)');
         refreshHud();
         playerDeathFx = 0.25;
+        cameraShake = Math.max(cameraShake, 0.32);
         if (!soloBot) sendPeerMsg({ type: 'hit', hp: player.hp });
 
         if (player.hp <= 0) {
@@ -2139,6 +2753,9 @@
                 player.z = (Math.random() - 0.5) * 26;
                 player.y = 1.8;
                 player.vy = 0;
+                player.grenades = GRENADE.max;
+                player.grenadeCd = 0;
+                updateGrenadeHud();
                 refreshHud();
             }
         }
@@ -2251,6 +2868,7 @@
             const card = $('modeCard_' + m);
             if (!card) return;
             const selected = (m === mode);
+            card.classList.toggle('is-on', selected);
             card.classList.toggle('border-emerald-400/60', selected);
             card.classList.toggle('bg-emerald-500/15', selected);
             card.classList.toggle('border-white/10', !selected);
@@ -2312,6 +2930,12 @@
         player.hasRudolphBomb = activeGameMode === 'chaos';
         player.speedTimer = 0;
         player.spellCd = 0;
+        player.grenades = GRENADE.max;
+        player.grenadeCd = 0;
+        player.stepSide = 1;
+        for (let gi = 0; gi < activeGrenades.length; gi++) scene.remove(activeGrenades[gi].mesh);
+        activeGrenades.length = 0;
+        updateGrenadeHud();
         player.aimBlend = 0;
         player.recoilOffset = 0;
         player.swingProgress = 0;
@@ -2324,6 +2948,7 @@
         rival.targetX = rival.x;
         rival.targetZ = rival.z;
         rival.moveSpeed = 0;
+        rival.grenadeCd = 6.5 + Math.random() * 3;
 
         equipWeapon(0);
         refreshHud();
@@ -2402,6 +3027,18 @@
                 for (let i = -2; i <= 2; i++) {
                     fireProjectile(-msg.x, msg.y, -msg.z, msg.yaw + Math.PI + i * 0.14, -msg.pitch, 'frost', 24, 42, false);
                 }
+            } else if (msg.type === 'grenade') {
+                const gyaw = msg.yaw + Math.PI;
+                const gpitch = -msg.pitch + 0.11;
+                const gdx = -Math.sin(gyaw) * Math.cos(gpitch);
+                const gdy = Math.sin(gpitch);
+                const gdz = -Math.cos(gyaw) * Math.cos(gpitch);
+                spawnGrenade(
+                    -msg.x + gdx * 0.55, msg.y - 0.1, -msg.z + gdz * 0.55,
+                    gdx * GRENADE.throwSpeed, gdy * GRENADE.throwSpeed + 2.2, gdz * GRENADE.throwSpeed,
+                    false
+                );
+                sfx('grenade_throw', Math.hypot(-msg.x - player.x, -msg.z - player.z));
             } else if (msg.type === 'leave') {
                 rivalLeft();
             }
@@ -2596,11 +3233,18 @@
                 sfx('dagger', dist);
             }
             const target = fromLocal ? rival : player;
-            if (Math.hypot(target.x - x, target.z - z) <= spec.range) {
+            const tdx = target.x - x;
+            const tdz = target.z - z;
+            const distToTarget = Math.hypot(tdx, tdz);
+            const facing = distToTarget < 0.001 ? 1 : (-Math.sin(yaw) * tdx - Math.cos(yaw) * tdz) / distToTarget;
+            if (distToTarget <= spec.range && facing > 0.35) {
                 if (fromLocal && soloBot) {
                     showHitmarker();
+                    showDamageNumber(rival.x, 1.7, rival.z, spec.damage, 'big');
+                    cameraShake = Math.max(cameraShake, 0.26);
                     inflictRivalDamage(spec.damage);
                 } else if (!fromLocal) {
+                    cameraShake = Math.max(cameraShake, 0.2);
                     inflictLocalDamage(spec.damage);
                 }
             }
@@ -2742,6 +3386,8 @@
             if (player.grounded && player.stepClock >= 1) {
                 player.stepClock = 0;
                 sfx('step', 0);
+                stampFootprint(player.x, player.z, player.yaw, player.stepSide);
+                player.stepSide *= -1;
             }
         } else {
             player.bobClock += dt * 1.6;
@@ -2796,10 +3442,14 @@
             player.swingProgress = Math.max(0, player.swingProgress - dt * 4.8);
             const s = Math.sin(player.swingProgress * Math.PI);
             if (daggerRight) {
-                daggerRight.position.z = -0.42 - s * 0.34;
-                daggerRight.rotation.x = 0.22 - s * 0.85;
+                daggerRight.position.z = (daggerRight.userData.baseZ || -0.82) - s * 0.26;
+                daggerRight.rotation.x = (daggerRight.userData.baseX || 0.55) - s * 0.55;
+                daggerRight.rotation.z = (daggerRight.userData.baseRZ || 0) - s * 0.34;
             }
-            if (daggerLeft) daggerLeft.position.z = -0.42 - s * 0.24;
+            if (daggerLeft) {
+                daggerLeft.position.z = (daggerLeft.userData.baseZ || -0.82) - s * 0.22;
+                daggerLeft.rotation.z = (daggerLeft.userData.baseRZ || 0) + s * 0.34;
+            }
         }
 
         if (triggerHeld) attemptFire();
@@ -2815,6 +3465,10 @@
             $('mobileSpellLabel').innerText = player.spellCd > 0 ? Math.ceil(player.spellCd) + 'S' : 'RDY';
         }
 
+        if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
+        if (rival.grenadeCd > 0) rival.grenadeCd = Math.max(0, rival.grenadeCd - dt);
+        updateGrenades(dt);
+
         pickupSpawnClock += dt;
         const spawnEvery = activeGameMode === 'chaos' ? 4.2 : 8.0;
         if (pickupSpawnClock >= spawnEvery) {
@@ -2827,7 +3481,7 @@
             p.spin += dt * 1.8;
             p.mesh.rotation.y = p.spin;
             if (p.ring) p.ring.rotation.z += dt * 1.4;
-            p.mesh.position.y = 0.95 + Math.sin(p.spin * 2) * 0.14;
+            p.mesh.position.y = 0.8 + Math.sin(p.spin * 2) * 0.12;
 
             if (Math.hypot(player.x - p.x, player.z - p.z) < 2.2) {
                 sfx('pickup', 0);
@@ -2840,8 +3494,10 @@
                     showCallout('EGGNOG SPEED BOOST!', 1500);
                 } else if (p.kind === 'gingerbread_heal') {
                     player.hp = Math.min(100, player.hp + 45);
+                    player.grenades = Math.min(GRENADE.max + 1, player.grenades + 1);
+                    updateGrenadeHud();
                     refreshHud();
-                    showCallout('GINGERBREAD +45 HP', 1500);
+                    showCallout('GINGERBREAD +45 HP · +1 GRENADE', 1600);
                 }
                 spawnBurst(p.x, 1.0, p.z, 0xffd28a, 12, { speed: 4, size: 0.12, life: 0.6, additive: true });
                 scene.remove(p.mesh);
@@ -2908,8 +3564,11 @@
                 spawnBurst(px, py, pz, s.kind === 'tree' ? 0x3f9a5f : (s.kind === 'frost' ? 0x9fe4ff : 0xffffff), 10, { speed: 4, size: 0.12, life: 0.5 });
                 if (s.fromLocal && soloBot) {
                     showHitmarker();
+                    showDamageNumber(px, py + 0.3, pz, s.dmg, s.kind === 'snowball' ? 'ice' : '');
+                    cameraShake = Math.max(cameraShake, 0.12);
                     inflictRivalDamage(s.dmg);
                 } else if (!s.fromLocal) {
+                    cameraShake = Math.max(cameraShake, 0.22);
                     inflictLocalDamage(s.dmg);
                 }
                 scene.remove(s.mesh);
@@ -2959,6 +3618,17 @@
         }
 
         const now = Date.now();
+        if (dist > 7 && dist < 25 && rival.grenadeCd <= 0) {
+            rival.grenadeCd = 16 + Math.random() * 6;
+            const nx = dx / Math.max(0.001, dist);
+            const nz = dz / Math.max(0.001, dist);
+            spawnGrenade(
+                rival.x + nx * 0.5, 1.5, rival.z + nz * 0.5,
+                nx * 15.5, 4.6, nz * 15.5, false
+            );
+            sfx('grenade_throw', dist);
+            showCallout('INCOMING SNOWFLAKE!', 1200);
+        }
         const botWep = dist < 4.5 ? 0 : (Math.random() > 0.4 ? 2 : 1);
         const cd = ARSENAL[botWep].cooldownMs + 280;
         if (now - rival.lastShotMs > cd) {
@@ -3048,15 +3718,26 @@
         camera.position.set(player.x, player.y + (player.bobY || 0), player.z);
         camera.rotation.y = player.yaw;
         camera.rotation.x = player.pitch;
+        camera.rotation.z = 0;
+        if (cameraShake > 0.002) {
+            const s = cameraShake * cameraShake;
+            camera.position.x += (Math.random() - 0.5) * s * 0.36;
+            camera.position.y += (Math.random() - 0.5) * s * 0.36;
+            camera.rotation.z = (Math.random() - 0.5) * s * 0.055;
+        }
     }
 
     function frame() {
         requestAnimationFrame(frame);
         const dt = Math.min(clock.getDelta(), 0.05);
 
+        cameraShake = Math.max(0, cameraShake - dt * 1.7);
         updateSnowfall(dt);
         updateBursts(dt);
+        updateSnowflakeFx(dt);
+        updateFootprints(dt);
         updateMuzzleFx(dt);
+        if (treeStar) treeStar.rotation.y += dt * 0.22;
 
         if (matchActive && !matchOver && !(settingsOpen && soloBot)) {
             simulate(dt);
@@ -3108,6 +3789,8 @@
         on('slotBtn2', 'click', function () { equipWeapon(2); });
         on('rudolphBombBtn', 'click', detonateRudolphBomb);
         on('mageSpellHudBtn', 'click', castMageSpell);
+        on('grenadeBtn', 'click', throwGrenade);
+        on('mobileGrenadeBtn', 'click', throwGrenade);
         on('mobileSpellBtn', 'click', castMageSpell);
         on('lockOverlay', 'click', requestAimLock);
 
@@ -3168,6 +3851,7 @@
             if (k === 'c') toggleCrouch();
             if (k === 'f') detonateRudolphBomb();
             if (k === 'q') castMageSpell();
+            if (k === 'g') throwGrenade();
         });
 
         window.addEventListener('keyup', function (e) {
@@ -3262,6 +3946,21 @@
 
         document.addEventListener('pointerdown', initAudio, { once: true });
 
+        const tips = [
+            'Hold Shift to sprint. Your shots drift more while you move.',
+            'Press G to throw a snowflake grenade. Two charges per life.',
+            'The pistol is exact. The rifle is fast. The daggers hit hardest.',
+            'Gingerbread heals 45 HP and restores one grenade.',
+            'In Mages, press Q for Frost Nova. In Chaos, everything is faster.'
+        ];
+        let tipIndex = 0;
+        setInterval(function () {
+            const el = $('loadTip');
+            if (!el) return;
+            tipIndex = (tipIndex + 1) % tips.length;
+            el.textContent = tips[tipIndex];
+        }, 3200);
+
         window.addEventListener('resize', function () {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
@@ -3311,6 +4010,16 @@
         startSolo: startSoloBotMatch,
         begin: beginMatch,
         fire: attemptFire,
+        throwGrenade: throwGrenade,
+        stepGrenades: function (n) {
+            for (let i = 0; i < n; i++) updateGrenades(0.05);
+        },
+        stepFx: function (n, dt) {
+            const step = dt || 0.03;
+            for (let i = 0; i < n; i++) { updateSnowflakeFx(step); updateBursts(step); updateFootprints(step); }
+        },
+        grenades: activeGrenades,
+        footprints: footprints,
         state: function () {
             return {
                 ready: window.__NPS.ready,
@@ -3321,7 +4030,9 @@
                 quality: settings.quality,
                 failures: assets.failures,
                 colliders: colliders.length,
-                shots: activeShots.length
+                shots: activeShots.length,
+                grenades: player.grenades,
+                grenadesAir: activeGrenades.length
             };
         }
     };
