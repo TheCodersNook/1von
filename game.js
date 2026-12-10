@@ -18,7 +18,7 @@
 
     const ARENA_RADIUS = 40;
     const SCORE_TO_WIN = 5;
-    const BUILD_TAG = '2.1';
+    const BUILD_TAG = '2.1.1';
     const ASSET_V = '?v=' + BUILD_TAG;
 
     /* Balance targets: every weapon kills in about one second of clean hits.
@@ -749,9 +749,26 @@
         }
     }
 
+    function blastBlocked(x, z, target) {
+        const dx = target.x - x, dz = target.z - z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.75) return false;
+        const steps = Math.max(2, Math.ceil(d / 0.4));
+        for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = x + dx * t, pz = z + dz * t;
+            for (let c = 0; c < colliders.length; c++) {
+                const col = colliders[c];
+                if (Math.hypot(px - col.x, pz - col.z) < col.r * 0.85) return true;
+            }
+        }
+        return false;
+    }
+
     function grenadeDamageAt(x, z, target) {
         const d = Math.hypot(target.x - x, target.z - z);
         if (d > GRENADE.radius) return 0;
+        if (blastBlocked(x, z, target)) return 0;
         const f = 1 - d / GRENADE.radius;
         return Math.round(GRENADE.minDamage + (GRENADE.maxDamage - GRENADE.minDamage) * Math.pow(f, 0.8));
     }
@@ -786,8 +803,8 @@
     function explodeGrenadeFx(x, y, z) {
         spawnSnowflakeExplosion(x, y, z);
         // A low ground burst so the snow itself reacts.
-        spawnBurst(x, 0.15, z, 0xf4fbff, 60, { speed: 8.5, size: 0.2, life: 0.9, gravity: 6 });
-        spawnBurst(x, 0.1, z, 0xcfe9ff, 28, { speed: 4.2, size: 0.26, life: 1.3, gravity: 2 });
+        spawnBurst(x, 0.15, z, 0xf4fbff, 24, { speed: 8.5, size: 0.2, life: 0.9, gravity: 6 });
+        spawnBurst(x, 0.1, z, 0xcfe9ff, 10, { speed: 4.2, size: 0.26, life: 1.3, gravity: 2 });
     }
 
     function updateGrenades(dt) {
@@ -2757,6 +2774,7 @@
                 player.grenadeCd = 0;
                 updateGrenadeHud();
                 refreshHud();
+                if (!soloBot) sendPeerMsg({ type: 'hit', hp: player.hp });
             }
         }
     }
@@ -2869,10 +2887,6 @@
             if (!card) return;
             const selected = (m === mode);
             card.classList.toggle('is-on', selected);
-            card.classList.toggle('border-emerald-400/60', selected);
-            card.classList.toggle('bg-emerald-500/15', selected);
-            card.classList.toggle('border-white/10', !selected);
-            card.classList.toggle('bg-slate-900/60', !selected);
         });
     }
 
@@ -3009,7 +3023,7 @@
                 rival.targetZ = -msg.z;
                 rival.yaw = msg.yaw + Math.PI;
             } else if (msg.type === 'fire') {
-                runWeaponAttack(msg.weaponIdx, -msg.x, msg.y, -msg.z, msg.yaw + Math.PI, -msg.pitch, false);
+                runWeaponAttack(msg.weaponIdx, -msg.x, msg.y, -msg.z, msg.yaw + Math.PI, msg.pitch, false);
             } else if (msg.type === 'hit') {
                 rival.hp = msg.hp;
                 refreshHud();
@@ -3025,11 +3039,11 @@
                 }
             } else if (msg.type === 'spell') {
                 for (let i = -2; i <= 2; i++) {
-                    fireProjectile(-msg.x, msg.y, -msg.z, msg.yaw + Math.PI + i * 0.14, -msg.pitch, 'frost', 24, 42, false);
+                    fireProjectile(-msg.x, msg.y, -msg.z, msg.yaw + Math.PI + i * 0.14, msg.pitch, 'frost', 24, 42, false);
                 }
             } else if (msg.type === 'grenade') {
                 const gyaw = msg.yaw + Math.PI;
-                const gpitch = -msg.pitch + 0.11;
+                const gpitch = msg.pitch + 0.11;
                 const gdx = -Math.sin(gyaw) * Math.cos(gpitch);
                 const gdy = Math.sin(gpitch);
                 const gdz = -Math.cos(gyaw) * Math.cos(gpitch);
@@ -4011,6 +4025,7 @@
         begin: beginMatch,
         fire: attemptFire,
         throwGrenade: throwGrenade,
+        grenadeDamageAt: grenadeDamageAt,
         stepGrenades: function (n) {
             for (let i = 0; i < n; i++) updateGrenades(0.05);
         },

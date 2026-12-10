@@ -54,7 +54,7 @@ Every texture, model, font and library is local and version-pinned. There is no 
 3. Player 2 presses **JOIN FRIEND**, types the code, and presses **CONNECT**.
 4. Both players see **FIGHT!** and the match starts. Click the arena to capture the mouse.
 
-The host owns the match. Shots, hits, tags and poses travel over a WebRTC data channel
+The host owns the match. Shots, hits, tags, grenades and poses travel over a WebRTC data channel
 (PeerJS). If the link closes, the survivor sees **RIVAL DISCONNECTED**.
 
 ## Solo
