@@ -1840,7 +1840,14 @@
         const foliage = new THREE.InstancedMesh(coneGeo, MAT.pine, count * tiers);
         const snowCaps = new THREE.InstancedMesh(coneGeo, MAT.pineSnow, count * tiers);
 
-        const clearings = [[0, 0, 17], [58, -52, 22], [-58, -50, 20], [52, 52, 19], [55, -20, 13], [-58, 48, 13], [70, 30, 12], [-45, -72, 12], [-72, 18, 11], [64, -72, 11], [-18, 72, 11]];
+        const clearings = [
+            [0, 0, 18], [58, -52, 22], [-58, -50, 20], [52, 52, 20], [55, -20, 14], [-58, 48, 14],
+            [70, 30, 13], [-45, -72, 13], [-72, 18, 12], [64, -72, 12], [-18, 72, 12],
+            [-28, 0, 10], [28, 0, 10], [0, 28, 10], [0, -28, 10],
+            [17, 13, 9], [-17, 13, 9], [17, -13, 9], [-17, -13, 9],
+            [36, 36, 11], [-36, -36, 11], [0, 60, 8], [60, 0, 8], [-60, 0, 8], [0, -60, 8],
+            [25, 20, 7], [-25, -20, 7]
+        ];
         function inClearing(x, z) {
             for (let i = 0; i < clearings.length; i++) {
                 const c = clearings[i];
@@ -1851,7 +1858,7 @@
         for (let i = 0; i < count; i++) {
             const near = i < 230;
             const a = (i / count) * Math.PI * 2 + Math.random() * 0.09;
-            let r = near ? 55 + Math.random() * 33 : 100 + Math.random() * 120;
+            let r = near ? 30 + Math.random() * 58 : 100 + Math.random() * 120;
             let x = Math.cos(a) * r;
             let z = Math.sin(a) * r;
             for (let tries = 0; tries < 3 && inClearing(x, z); tries++) {
@@ -2070,6 +2077,17 @@
         });
     }
 
+    function buildSnowMound(x, z, r, h) {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), MAT.snowCap);
+        dome.scale.set(r, h, r * 0.82);
+        dome.position.set(x, 0, z);
+        dome.rotation.y = Math.random() * Math.PI;
+        dome.receiveShadow = true;
+        dome.castShadow = true;
+        scene.add(dome);
+        addCollider(x, z, r * 0.82, h * 0.92);
+    }
+
     function buildJumpPad(x, z) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
@@ -2275,6 +2293,16 @@
         buildJumpPad(0, -60);
         buildJumpPad(58, -33);
         buildJumpPad(-58, -30);
+        buildSnowMound(34, 22, 3.4, 1.7);
+        buildSnowMound(-34, 22, 3.8, 1.9);
+        buildSnowMound(22, -34, 3.2, 1.5);
+        buildSnowMound(-26, -34, 4.0, 2.0);
+        buildSnowMound(44, -8, 3.0, 1.4);
+        buildSnowMound(-44, 10, 3.5, 1.8);
+        buildSnowMound(10, 46, 3.2, 1.5);
+        buildSnowMound(-8, -46, 3.6, 1.8);
+        buildSnowMound(38, 38, 4.4, 2.2);
+        buildSnowMound(-40, 40, 4.2, 2.1);
 
         // Sandbox props: crates and barrels you can grab, carry and throw.
         [[0, 16], [3, 16], [-3, 16], [10, 4], [-12, 8], [24, -10], [30, -6], [40, 10], [-30, 20], [-42, 8], [20, 40], [-20, 45], [62, -30], [48, 40], [-50, 35]].forEach(function (p, i) {
@@ -4826,6 +4854,8 @@
         jumpPads: jumpPads,
         eyeLevel: eyeLevel,
         radius: ARENA_RADIUS,
+        sniper: fpSniper,
+        viewmodelRoot: viewmodelRoot,
         stepGrenades: function (n) {
             for (let i = 0; i < n; i++) updateGrenades(0.05);
         },
@@ -4852,7 +4882,11 @@
                 ammo: player.ammo.slice(),
                 reloading: player.reloading,
                 slide: player.slideTimer,
-                held: player.heldProp ? player.heldProp.kind : null
+                held: player.heldProp ? player.heldProp.kind : null,
+                weapon: player.weaponIdx,
+                sniperVisible: fpSniper.visible,
+                viewmodel: viewmodelRoot.visible,
+                aim: player.aimBlend
             };
         }
     };
