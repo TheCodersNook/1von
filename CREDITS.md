@@ -1,10 +1,9 @@
 # CREDITS
 
-LIGHT TAG — Orbital Arena Protocol, build 1.3.
+NORTH POLE SHOWDOWN — build 2.0 (realism pass), and LIGHT TAG — build 1.3.
 
-The game code (`index.html`, `styles.css`, `game.js`) is MIT licensed. See [LICENSE](LICENSE).
-
-Every third-party file ships under its own licence. The table below is the full list.
+The game code is MIT licensed. See [LICENSE](LICENSE). Every third-party file ships under its
+own licence; this page lists all of them.
 
 ## Libraries
 
@@ -12,60 +11,70 @@ Every third-party file ships under its own licence. The table below is the full 
 | --- | --- | --- | --- |
 | `assets/lib/three.min.js` | [three.js](https://threejs.org/) | r147 (0.147.0) | MIT |
 | `assets/lib/GLTFLoader.js` | three.js example loader | r147 | MIT |
-| `assets/lib/RoomEnvironment.js` | three.js example environment | r147 | MIT |
-| `assets/lib/SkeletonUtils.js` | three.js example utility | r147 | MIT |
+| `assets/lib/RGBELoader.js` | three.js example loader | r147 | MIT |
+| `assets/lib/RoundedBoxGeometry.js` | three.js example geometry | r147 | MIT |
+| `assets/lib/RoomEnvironment.js` | three.js example environment (LIGHT TAG) | r147 | MIT |
+| `assets/lib/SkeletonUtils.js` | three.js example utility (LIGHT TAG) | r147 | MIT |
 | `assets/lib/peerjs.min.js` | [PeerJS](https://peerjs.com/) | 1.5.4 | MIT |
 
-The licence text for three.js and PeerJS is in each project's repository. Keep it
-if you copy these files into another project.
+The licence text for three.js and PeerJS is in each project's repository.
+
+## Fonts
+
+| Files | Font | Licence |
+| --- | --- | --- |
+| `assets/fonts/inter-400/700/800.woff2` | [Inter](https://rsms.me/inter/) by Rasmus Andersson | SIL Open Font License 1.1 |
+| `assets/fonts/jetbrains-mono-500/700.woff2` | [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | SIL Open Font License 1.1 |
+
+The fonts are subset to Latin and served locally. The OFL allows this; keep the licence notice
+if you redistribute the files.
 
 ## Models
 
 | File | Source | Licence | Credit line |
 | --- | --- | --- | --- |
+| `assets/models/Soldier.glb` | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository. Character and clips made in Mixamo. | Soldier, three.js examples, via Mixamo |
 | `assets/models/GlamVelvetSofa.glb` | [Khronos glTF-Sample-Models](https://github.com/KhronosGroup/glTF-Sample-Models) | **CC BY 4.0** — attribution required | GlamVelvetSofa, Khronos Group glTF Sample Models, CC BY 4.0 |
-| `assets/models/Soldier.glb` | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository. The character mesh and animation were made in Mixamo. | Soldier, three.js examples, via Mixamo |
-| `assets/models/Xbot.glb` | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository. The character mesh and animation were made in Mixamo. | Xbot, three.js examples, via Mixamo |
+| `assets/models/Xbot.glb` | [three.js examples](https://github.com/mrdoob/three.js/tree/r147/examples/models/gltf) | MIT repository. Character and clips made in Mixamo. | Xbot, three.js examples, via Mixamo |
 
-### About the two characters
-
-`Soldier.glb` and `Xbot.glb` are the three.js demo characters. The mesh and the
-idle / walk / run clips were authored in [Mixamo](https://www.mixamo.com/). Mixamo
-grants free use of characters and animations to Mixamo account holders under the
-terms shown at sign-in; the clips were then re-distributed by the three.js project
-under its MIT repository licence.
-
-These are **not** original characters. They are the same models that appear in
-three.js tutorials. If you need characters you own outright, replace them in
-`assets/models/` and update the character table above.
+`Soldier.glb` and `Xbot.glb` are demo characters. Their mesh and idle / walk / run clips were
+authored in [Mixamo](https://www.mixamo.com/) and are redistributed by the three.js project
+under its MIT repository licence. They are not original characters. Replace them in
+`assets/models/` if you need characters you own outright.
 
 ## Textures
 
-All 15 texture files in `assets/tex/` come from [Poly Haven](https://polyhaven.com/)
-and are **CC0** (public domain, no attribution needed). Credit is given anyway.
+All texture files come from [Poly Haven](https://polyhaven.com/) and are **CC0** (public
+domain). Credit is given anyway.
 
-| Set | Files used |
-| --- | --- |
-| `concrete_wall_008` | diffuse, roughness, normal (1K) |
-| `concrete_floor_worn_001` | diffuse, roughness, normal (1K) |
-| `metal_plate` | diffuse, roughness, normal (1K) |
-| `wood_planks` | diffuse, roughness (1K) |
-| `painted_concrete` | diffuse, roughness (1K) |
+| Files | Set | Size |
+| --- | --- | --- |
+| `assets/tex2/snow_02_diff_2k.jpg`, `_nor_gl_2k`, `_rough_2k` | Snow 02 | 2K |
+| `assets/tex2/wood_planks_diff_2k.jpg`, `_nor_gl_2k`, `_rough_2k` | Wood Planks | 2K |
+| `assets/tex/metal_plate_*` | Metal Plate | 1K |
+| `assets/tex/painted_concrete_*` | Painted Concrete | 1K |
+| `assets/tex/concrete_floor_worn_001_*` | Worn Concrete Floor | 1K |
+| `assets/tex/concrete_wall_008_*` | Concrete Wall 008 | 1K |
+
+## HDRI
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `assets/hdr/winter_field_2k.hdr` (Horn-Koppe Snow, 2K Radiance) | [Poly Haven](https://polyhaven.com/a/horn-koppe_snow) | CC0 |
 
 ## Sound
 
-Every sound is generated at run time with the Web Audio API in `game.js`
-(oscillators and filtered noise). No audio files are downloaded, so there is no
+Every sound is generated at run time with the Web Audio API in `game.js`: filtered noise,
+oscillator bodies and an arctic wind bed. No audio files are downloaded, so there is no
 third-party audio licence.
 
 ## Where credits appear in the game
 
-- Menu footer.
-- Post-game report.
-- This file, and the game menu links to it from the footer text.
+- The lobby footer links to the previous game and shows the build number.
+- This file is linked from the repository README.
+- LIGHT TAG shows its own credits line in its menu footer and post-game report.
 
 ## Reporting a credit problem
 
-If a file in this repository is credited wrongly, open an issue on
-[TheCodersNook/1von](https://github.com/TheCodersNook/1von/issues) and it will be
-fixed or the file removed.
+Open an issue on [TheCodersNook/1von](https://github.com/TheCodersNook/1von/issues) and it
+will be fixed, or the file removed.

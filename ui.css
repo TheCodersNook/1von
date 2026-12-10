@@ -1,0 +1,378 @@
+/* ============================================================================
+   NORTH POLE SHOWDOWN — UI SOURCE
+   Tailwind utilities are generated into styles.css from this file.
+   Build: npx tailwindcss -i ui.css -o styles.css --content "./index.html,./game.js" --minify
+   ========================================================================== */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------- typefaces */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('assets/fonts/inter-400.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('assets/fonts/inter-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('assets/fonts/inter-700.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('assets/fonts/inter-800.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('assets/fonts/jetbrains-mono-500.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('assets/fonts/jetbrains-mono-700.woff2') format('woff2');
+}
+
+:root {
+    --surface: rgba(8, 14, 25, 0.80);
+    --surface-strong: rgba(6, 11, 20, 0.92);
+    --border: rgba(255, 255, 255, 0.14);
+}
+
+html, body { height: 100%; }
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #060b14;
+    color: #f8fafc;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+canvas { display: block; width: 100vw; height: 100vh; }
+
+/* Non-standard utility steps used by the game markup. */
+.opacity-65 { opacity: .65; }
+.z-25 { z-index: 25; }
+
+.glass-card {
+    background: var(--surface);
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    border: 1px solid var(--border);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+}
+
+.btn-press {
+    transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+.btn-press:active { transform: scale(0.97); }
+
+/* ------------------------------------------------------------------- reticle */
+#crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 15;
+    width: 44px;
+    height: 44px;
+}
+.xhair-bar {
+    position: absolute;
+    background: #ffffff;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+    border-radius: 999px;
+    transition: transform 65ms ease-out;
+}
+#hitmarker {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.8);
+    pointer-events: none;
+    z-index: 16;
+    opacity: 0;
+    transition: opacity 90ms ease-out, transform 90ms ease-out;
+}
+
+/* ---------------------------------------------------------------- atmosphere */
+#screenVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8;
+    background:
+        radial-gradient(circle at 50% 46%, transparent 52%, rgba(2, 6, 17, 0.42) 100%),
+        linear-gradient(to bottom, rgba(4, 9, 18, 0.22), transparent 18%, transparent 82%, rgba(4, 9, 18, 0.32));
+}
+#filmGrain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9;
+    opacity: .055;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+}
+#screenFlash { transition: opacity 150ms ease-out; }
+
+/* ------------------------------------------------------------------- loading */
+#loadingScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(ellipse at 50% 12%, rgba(30, 64, 102, 0.45), transparent 62%),
+        radial-gradient(ellipse at 18% 88%, rgba(127, 29, 29, 0.22), transparent 55%),
+        radial-gradient(ellipse at 82% 84%, rgba(6, 78, 59, 0.22), transparent 55%),
+        #050a12;
+    overflow: hidden;
+    transition: opacity 650ms ease, visibility 650ms ease;
+}
+#loadingScreen.loaded { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-grid {
+    position: absolute;
+    inset: -20%;
+    background-image:
+        linear-gradient(rgba(148, 197, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 197, 255, 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+    transform: perspective(600px) rotateX(58deg) translateY(12%);
+    transform-origin: center bottom;
+    mask-image: radial-gradient(ellipse at center, black 10%, transparent 68%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 68%);
+}
+.loader-inner {
+    position: relative;
+    width: min(560px, 88vw);
+    text-align: center;
+    padding: 26px 8px;
+}
+.loader-mark {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 18px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: .06em;
+    color: #ecfdf5;
+    background: linear-gradient(150deg, rgba(220, 38, 38, .95), rgba(12, 74, 54, .95));
+    box-shadow: 0 0 40px rgba(248, 113, 113, .25), inset 0 1px 0 rgba(255, 255, 255, .35);
+    border: 1px solid rgba(255, 255, 255, .22);
+}
+.loader-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .32em;
+    color: #7dd3fc;
+    margin-bottom: 14px;
+}
+.loader-title {
+    font-weight: 800;
+    font-size: clamp(34px, 7vw, 62px);
+    line-height: .92;
+    letter-spacing: -.02em;
+    color: #f8fafc;
+    margin-bottom: 30px;
+    text-shadow: 0 18px 60px rgba(0, 0, 0, .6);
+}
+.loader-title span {
+    background: linear-gradient(100deg, #fca5a5 0%, #f8fafc 42%, #86efac 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.loader-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, .16);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .06);
+}
+#loadBar {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ef4444, #f8fafc 55%, #34d399);
+    box-shadow: 0 0 18px rgba(248, 250, 252, .5);
+    transition: width 240ms ease-out;
+}
+.loader-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .16em;
+    color: #94a3b8;
+    text-transform: uppercase;
+}
+.loader-fail {
+    margin-top: 14px;
+    padding: 10px 12px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    line-height: 1.7;
+    color: #fecaca;
+    background: rgba(127, 29, 29, .35);
+    border: 1px solid rgba(248, 113, 113, .35);
+    border-radius: 10px;
+}
+.loader-tips {
+    margin-top: 34px;
+    font-size: 9.5px;
+    letter-spacing: .1em;
+    color: #64748b;
+    line-height: 1.8;
+}
+.loader-foot {
+    position: absolute;
+    bottom: 18px;
+    font-size: 9px;
+    letter-spacing: .28em;
+    color: #475569;
+}
+
+/* -------------------------------------------------------------------- lobby */
+.lobby-scrim {
+    background:
+        linear-gradient(to bottom, rgba(3, 8, 18, 0.06) 0%, rgba(3, 8, 18, 0.14) 42%, rgba(3, 8, 18, 0.58) 100%);
+}
+.lobby-card {
+    box-shadow: 0 30px 120px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+.lobby-card {
+    background: linear-gradient(180deg, rgba(10, 17, 30, 0.86), rgba(6, 11, 20, 0.92));
+    backdrop-filter: blur(20px) saturate(115%);
+    -webkit-backdrop-filter: blur(20px) saturate(115%);
+}
+.lobby-stripe {
+    background: linear-gradient(90deg, #b91c1c, #f8fafc 45%, #dcfce7 55%, #047857);
+    opacity: .9;
+}
+.lobby-title {
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: .9;
+    font-size: clamp(30px, 5.6vw, 44px);
+    margin-bottom: 12px;
+    color: #f8fafc;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, .55);
+}
+.lobby-title-small {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .42em;
+    color: #fca5a5;
+    margin-bottom: 7px;
+    text-shadow: none;
+}
+
+/* ----------------------------------------------------------------- settings */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, .28);
+    outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 2px solid #052e22;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, .18);
+    cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #34d399;
+    border: 2px solid #052e22;
+    cursor: pointer;
+}
+
+/* --------------------------------------------------------------- touch pads */
+.joy-pad {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    width: 122px;
+    height: 122px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(6px);
+    z-index: 25;
+    touch-action: none;
+}
+.joy-thumb {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    border-radius: 9999px;
+    background: rgba(248, 250, 252, 0.9);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+/* --------------------------------------------------------------- HUD polish */
+#hud { text-shadow: 0 1px 12px rgba(0, 0, 0, .55); }
+#calloutBanner { border-color: rgba(255, 255, 255, .18); }
+
+/* --------------------------------------------------------------- scrollbars */
+#lobbyScreen::-webkit-scrollbar { width: 8px; }
+#lobbyScreen::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .3); border-radius: 999px; }
+
+@media (max-width: 640px) {
+    .lobby-title { font-size: 34px; }
+    #hud { padding: 8px; }
+}
