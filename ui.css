@@ -803,6 +803,80 @@ input[type="range"]::-moz-range-thumb {
     #hud { padding: 8px; }
 }
 
+/* ------------------------------------------------------- ammo, scope, props */
+#ammoHud {
+    position: fixed;
+    left: 50%;
+    bottom: 108px;
+    transform: translateX(-50%);
+    z-index: 16;
+    min-width: 138px;
+    padding: 8px 14px 7px;
+    text-align: center;
+    pointer-events: none;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(5, 12, 22, .78);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .32);
+    backdrop-filter: blur(12px);
+}
+#ammoHud .ammo-top { font-size: 8px; letter-spacing: .28em; color: #8fa3b8; }
+#ammoHud .ammo-line { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin: 1px 0 3px; }
+#ammoMag { font-family: var(--mono, monospace); font-size: 27px; font-weight: 800; line-height: 1; color: #fff; letter-spacing: -.02em; }
+#ammoCap { font-size: 9px; color: #93a7bb; letter-spacing: .06em; }
+#ammoHud .ammo-track { height: 3px; border-radius: 999px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+#reloadBar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #6ee7c4, #8fd8ff); transition: width .08s linear; }
+#ammoState { margin-top: 4px; font-size: 7.5px; letter-spacing: .18em; color: #9fc4d8; }
+
+#scopeOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .1s ease;
+    background: radial-gradient(circle at 50% 50%, rgba(2, 8, 14, 0) 0 30%, rgba(2, 8, 14, .42) 36%, rgba(2, 6, 11, .97) 47%);
+}
+#scopeOverlay.on { opacity: 1; }
+#scopeOverlay::before {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: min(62vmin, 620px); height: min(62vmin, 620px);
+    transform: translate(-50%, -50%);
+    border: 1px solid rgba(170, 225, 255, .5);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), inset 0 0 30px rgba(0, 0, 0, .35);
+}
+#scopeOverlay .scope-h, #scopeOverlay .scope-v { position: absolute; background: rgba(190, 235, 255, .55); }
+#scopeOverlay .scope-h { left: 22%; right: 22%; top: 50%; height: 1px; }
+#scopeOverlay .scope-v { top: 18%; bottom: 18%; left: 50%; width: 1px; }
+#scopeOverlay .scope-dot { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #ff5a4a; box-shadow: 0 0 8px rgba(255, 90, 74, .9); }
+body.scoped #crosshair { opacity: 0; }
+
+#grabHint {
+    position: fixed;
+    left: 50%;
+    bottom: 196px;
+    transform: translateX(-50%);
+    z-index: 16;
+    pointer-events: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(125, 255, 200, .35);
+    background: rgba(4, 18, 18, .72);
+    color: #a6ffd9;
+    font-size: 9px;
+    letter-spacing: .16em;
+    backdrop-filter: blur(8px);
+}
+
+@media (max-width: 640px) {
+    #ammoHud { bottom: 96px; min-width: 112px; padding: 6px 10px 5px; }
+    #ammoMag { font-size: 21px; }
+    #grabHint { bottom: 176px; font-size: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .flurry i, .menu-art, .load-art, .load-crest { animation: none; }
     .dmg-num { animation-duration: .4s; }

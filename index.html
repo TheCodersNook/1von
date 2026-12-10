@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#050a13">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dc2626' d='M16 3l11 6-11 6L5 9z'/%3E%3Cpath fill='%2322c55e' d='M16 17l11 6-11 6-11-6z'/%3E%3C/svg%3E">
     <link rel="preload" as="image" href="assets/ui/key-art.jpg">
-    <link rel="stylesheet" href="styles.css?v=2.1.1">
+    <link rel="stylesheet" href="styles.css?v=2.2">
 </head>
 <body class="w-screen h-screen relative">
 
@@ -60,7 +60,7 @@
 
         <div class="load-foot mono">
             <span>PHOTOREAL WINTER ARENA</span>
-            <span>SEASON 2.1 · WEBGL · P2P</span>
+            <span>SEASON 2.2 · OPEN WORLD · P2P</span>
         </div>
     </div>
 
@@ -79,6 +79,21 @@
         <div class="w-[3px] h-[3px] rounded-full bg-red-500 absolute left-[20.5px] top-[20.5px]"></div>
     </div>
 
+    <div id="scopeOverlay" aria-hidden="true">
+        <i class="scope-h"></i>
+        <i class="scope-v"></i>
+        <b class="scope-dot"></b>
+    </div>
+
+    <div id="grabHint" class="hidden mono">[E] GRAB CRATE</div>
+
+    <div id="ammoHud" class="glass-card">
+        <div class="ammo-top mono">MAGAZINE</div>
+        <div class="ammo-line"><span id="ammoMag">0</span><span id="ammoCap" class="mono">/ 0</span></div>
+        <div class="ammo-track"><div id="reloadBar"></div></div>
+        <div id="ammoState" class="mono">R RELOAD</div>
+    </div>
+
     <div id="hitmarker">
         <div class="w-full h-[2px] bg-red-500 absolute top-[11px]"></div>
         <div class="h-full w-[2px] bg-red-500 absolute left-[11px]"></div>
@@ -95,7 +110,9 @@
                 <div><span class="text-slate-400">MOVE:</span> WASD / Arrows &nbsp; <span class="text-slate-400">JUMP:</span> Space</div>
                 <div><span class="text-slate-400">SPRINT / CROUCH:</span> Shift / C</div>
                 <div><span class="text-slate-400">FIRE / AIM:</span> Left Click / Right Click</div>
-                <div><span class="text-slate-400">WEAPONS:</span> 1 / 2 / 3 or Scroll</div>
+                <div><span class="text-slate-400">WEAPONS:</span> 1 / 2 / 3 / 4 or Scroll &nbsp; <span class="text-slate-400">RELOAD:</span> R</div>
+                <div><span class="text-slate-400">SLIDE:</span> Sprint + C &nbsp; <span class="text-slate-400">PARKOUR:</span> Jump at a ledge / wall</div>
+                <div><span class="text-slate-400">GRAB PROP:</span> E &nbsp; <span class="text-slate-400">THROW:</span> Left Click</div>
                 <div><span class="text-slate-400">GRENADE:</span> G &nbsp; <span class="text-slate-400">RUDOLPH / SPELL:</span> F / Q</div>
                 <div><span class="text-slate-400">PAUSE:</span> Esc</div>
             </div>
@@ -201,6 +218,11 @@
                     <div class="mono text-[10px] text-slate-400">[3] RIFLE</div>
                     <div class="text-xs font-bold text-white">SNOWBALL RIFLE</div>
                 </button>
+
+                <button id="slotBtn3" class="btn-press glass-card rounded-xl px-3 py-2 text-left border-b-2 border-b-transparent opacity-65">
+                    <div class="mono text-[10px] text-slate-400">[4] SNIPER</div>
+                    <div class="text-xs font-bold text-white">CANDY CANE LONGSHOT</div>
+                </button>
             </div>
         </div>
     </div>
@@ -270,7 +292,7 @@
                     </span>
                 </div>
                 <div class="menu-top-meta">
-                    <span class="menu-season mono">SEASON 2.1</span>
+                    <span class="menu-season mono">SEASON 2.2</span>
                     <span id="inputModeBadge" class="menu-input mono">DETECTING…</span>
                 </div>
             </header>
@@ -279,7 +301,7 @@
                 <section class="menu-hero">
                     <div class="menu-eyebrow mono"><i></i> OPERATION WHITEOUT</div>
                     <h1 class="menu-title"><span>NORTH POLE</span><b>SHOWDOWN</b></h1>
-                    <p class="menu-lede">Two operatives. One snowbound outpost. First to five wins the pole.</p>
+                    <p class="menu-lede">A five-times-bigger open outpost. Slide, wall-jump, throw crates and take the long shot.</p>
 
                     <div class="menu-arsenal">
                         <div class="menu-gun">
@@ -292,15 +314,19 @@
                         </div>
                         <div class="menu-gun">
                             <span class="mono">03</span>
-                            <div><strong>Snowball Rifle</strong><em>Automatic · suppressive</em></div>
+                            <div><strong>Snowball Rifle</strong><em>Automatic · 30-round magazine</em></div>
                         </div>
                         <div class="menu-gun menu-gun-new">
                             <span class="mono">04</span>
-                            <div><strong>Snowflake Grenade</strong><em>NEW · 2 charges per life</em></div>
+                            <div><strong>Candy Cane Longshot</strong><em>NEW · scoped sniper · 5-round mag</em></div>
+                        </div>
+                        <div class="menu-gun">
+                            <span class="mono">05</span>
+                            <div><strong>Snowflake Grenade</strong><em>Equipment · 2 charges per life</em></div>
                         </div>
                     </div>
 
-                    <div class="menu-hint mono">HOST A ROOM OR FIGHT THE BOT — NO INSTALL, NO ACCOUNT</div>
+                    <div class="menu-hint mono">OPEN WORLD · PARKOUR · SANDBOX PROPS · NO INSTALL, NO ACCOUNT</div>
                 </section>
 
                 <section class="menu-card">
@@ -380,7 +406,7 @@
                     </div>
 
                     <div class="menu-card-foot mono">
-                        <span>BUILD 2.1.1 // SEASON OF THE SNOWFLAKE</span>
+                        <span>BUILD 2.2 // OPEN WORLD</span>
                         <a href="lighttag/">ALSO: LIGHT TAG →</a>
                     </div>
                 </section>
@@ -464,11 +490,11 @@
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-white p-8 text-center">This game needs JavaScript and WebGL.</div>
     </noscript>
 
-    <script src="assets/lib/three.min.js?v=2.1.1"></script>
-    <script src="assets/lib/GLTFLoader.js?v=2.1.1"></script>
-    <script src="assets/lib/RGBELoader.js?v=2.1.1"></script>
-    <script src="assets/lib/RoundedBoxGeometry.js?v=2.1.1"></script>
-    <script src="assets/lib/peerjs.min.js?v=2.1.1"></script>
-    <script src="game.js?v=2.1.1"></script>
+    <script src="assets/lib/three.min.js?v=2.2"></script>
+    <script src="assets/lib/GLTFLoader.js?v=2.2"></script>
+    <script src="assets/lib/RGBELoader.js?v=2.2"></script>
+    <script src="assets/lib/RoundedBoxGeometry.js?v=2.2"></script>
+    <script src="assets/lib/peerjs.min.js?v=2.2"></script>
+    <script src="game.js?v=2.2"></script>
 </body>
 </html>

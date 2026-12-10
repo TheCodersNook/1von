@@ -16,19 +16,21 @@
 
     /* ------------------------------------------------------------------ config */
 
-    const ARENA_RADIUS = 40;
+    const ARENA_RADIUS = 95;
     const SCORE_TO_WIN = 5;
-    const BUILD_TAG = '2.1.1';
+    const BUILD_TAG = '2.2';
     const ASSET_V = '?v=' + BUILD_TAG;
 
     /* Balance targets: every weapon kills in about one second of clean hits.
-       Daggers: 2 hits at 3.6 m. Pistol: 4 hits, exact at range. Rifle: 9 hits,
-       automatic but spread. Grenade: 80 at the core down to 24 at the rim. */
+       Daggers: 2 hits at 3.6 m. Pistol: 4 hits. Rifle: 9 hits. Sniper: 2 hits
+       but a long reload. Grenade: 80 at the core down to 24 at the rim. */
     const ARSENAL = [
-        { id: 0, name: 'Candy Cane Daggers', damage: 50, cooldownMs: 340, range: 3.6, recoil: 0.02, aimFov: 70 },
-        { id: 1, name: 'Christmas Tree Pistol', damage: 30, cooldownMs: 270, speed: 72, recoil: 0.028, aimFov: 58 },
-        { id: 2, name: 'Snowball Automatic Rifle', damage: 12, cooldownMs: 96, speed: 82, recoil: 0.013, aimFov: 54 }
+        { id: 0, name: 'Candy Cane Daggers', damage: 50, cooldownMs: 340, range: 3.6, recoil: 0.02, aimFov: 70, mag: 0, reloadMs: 0 },
+        { id: 1, name: 'Christmas Tree Pistol', damage: 30, cooldownMs: 270, speed: 72, recoil: 0.028, aimFov: 58, mag: 12, reloadMs: 1400 },
+        { id: 2, name: 'Snowball Automatic Rifle', damage: 12, cooldownMs: 96, speed: 82, recoil: 0.013, aimFov: 54, mag: 30, reloadMs: 2100 },
+        { id: 3, name: 'Candy Cane Longshot', damage: 95, cooldownMs: 1350, speed: 190, recoil: 0.09, aimFov: 22, mag: 5, reloadMs: 3000, scope: true }
     ];
+    const MAG_SIZES = ARSENAL.map(function (s) { return s.mag || 0; });
     const GRENADE = {
         max: 2, fuse: 1.5, radius: 7, maxDamage: 80, minDamage: 24,
         throwSpeed: 13, cooldown: 0.8, gravity: 22
@@ -69,7 +71,19 @@
         spellCd: 0,
         grenades: GRENADE.max,
         grenadeCd: 0,
-        stepSide: 1
+        stepSide: 1,
+        ammo: MAG_SIZES.slice(),
+        reloading: false,
+        reloadEnd: 0,
+        reloadStart: 0,
+        slideTimer: 0,
+        slideCd: 0,
+        slideSpray: 0,
+        wallJumpX: 0,
+        wallJumpZ: 0,
+        wallJumpTimer: 0,
+        wallCd: 0,
+        heldProp: null
     };
 
     const rival = {
@@ -94,6 +108,8 @@
     const snowflakeFx = [];
     const shockRings = [];
     const footprints = [];
+    const jumpPads = [];
+    const dynamicProps = [];
     let cameraShake = 0;
 
     const colliders = [];
@@ -781,6 +797,19 @@
         cameraShake = Math.max(cameraShake, clamp(1 - distToPlayer / 22, 0, 1) * 0.85);
         if (distToPlayer < 9) flashScreen('rgba(190, 232, 255, 0.28)');
 
+        for (let i = 0; i < dynamicProps.length; i++) {
+            const p = dynamicProps[i];
+            if (p.held) continue;
+            const d = Math.hypot(p.x - ex, p.z - ez);
+            if (d < GRENADE.radius * 1.3 && d > 0.01) {
+                const f = 1 - d / (GRENADE.radius * 1.3);
+                p.vx += ((p.x - ex) / d) * f * 17;
+                p.vz += ((p.z - ez) / d) * f * 17;
+                p.vy += 5 + f * 9;
+                p.spin = (Math.random() - 0.5) * 12;
+            }
+        }
+
         if (g.fromLocal) {
             if (soloBot) {
                 const dmg = grenadeDamageAt(ex, ez, rival);
@@ -1011,7 +1040,7 @@
         return m;
     }
 
-    function addCollider(x, z, r) { colliders.push({ x: x, z: z, r: r }); }
+    function addCollider(x, z, r, top) { colliders.push({ x: x, z: z, r: r, top: top || 0 }); }
 
     function rbox(w, h, d, radius, segments) {
         if (THREE.RoundedBoxGeometry) return new THREE.RoundedBoxGeometry(w, h, d, segments || 2, radius === undefined ? 0.035 : radius);
@@ -1081,10 +1110,10 @@
         dirLight.shadow.mapSize.set(preset().shadowMap, preset().shadowMap);
         dirLight.shadow.camera.near = 1;
         dirLight.shadow.camera.far = 230;
-        dirLight.shadow.camera.left = -60;
-        dirLight.shadow.camera.right = 60;
-        dirLight.shadow.camera.top = 60;
-        dirLight.shadow.camera.bottom = -60;
+        dirLight.shadow.camera.left = -82;
+        dirLight.shadow.camera.right = 82;
+        dirLight.shadow.camera.top = 82;
+        dirLight.shadow.camera.bottom = -82;
         dirLight.shadow.bias = -0.00035;
         dirLight.shadow.normalBias = 0.045;
         dirLight.shadow.radius = 2.6;
@@ -1111,8 +1140,8 @@
             const y = pos.getY(i);
             const d = Math.hypot(x, y);
             let h = 0;
-            if (d > 46) {
-                const k = Math.min(1.8, (d - 46) * 0.06);
+            if (d > 100) {
+                const k = Math.min(2.6, (d - 100) * 0.055);
                 h = (pseudoNoise(x * 0.035, y * 0.035) * 0.5 + 0.5) * k;
             } else {
                 h = pseudoNoise(x * 0.05, y * 0.05) * 0.012;
@@ -1395,7 +1424,7 @@
         drift.receiveShadow = true;
         g.add(drift);
 
-        addCollider(cx, cz, 3.6);
+        addCollider(cx, cz, 3.6, 3.55);
     }
 
     /* --------------------------------------------------------------- containers */
@@ -1452,7 +1481,7 @@
         drift.position.set(0, 0.1, 1.6);
         g.add(drift);
 
-        addCollider(cx, cz, 3.15);
+        addCollider(cx, cz, 3.15, 2.6);
     }
 
     /* --------------------------------------------------------------- small props */
@@ -1475,7 +1504,7 @@
         const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 18), MAT.snowCap);
         lid.position.y = 1.47;
         g.add(lid);
-        addCollider(x, z, 0.8);
+        addCollider(x, z, 0.8, 1.45);
     }
 
     function buildIceBoulder(x, z) {
@@ -1502,7 +1531,7 @@
         cap.receiveShadow = true;
         scene.add(cap);
 
-        addCollider(x, z, 1.8);
+        addCollider(x, z, 1.8, 1.5);
     }
 
     function buildCrateStack(x, z, rotY) {
@@ -1551,7 +1580,7 @@
         crate(0.08, 1.62, 0.04, 0.92, 0.24);
         crate(1.3, 0.5, 0.1, 0.78, -0.3);
 
-        addCollider(x, z, 1.5);
+        addCollider(x, z, 1.5, 2.0);
     }
 
     function buildLamp(x, z, withLight) {
@@ -1811,12 +1840,25 @@
         const foliage = new THREE.InstancedMesh(coneGeo, MAT.pine, count * tiers);
         const snowCaps = new THREE.InstancedMesh(coneGeo, MAT.pineSnow, count * tiers);
 
+        const clearings = [[0, 0, 17], [58, -52, 22], [-58, -50, 20], [52, 52, 19], [55, -20, 13], [-58, 48, 13], [70, 30, 12], [-45, -72, 12], [-72, 18, 11], [64, -72, 11], [-18, 72, 11]];
+        function inClearing(x, z) {
+            for (let i = 0; i < clearings.length; i++) {
+                const c = clearings[i];
+                if (Math.hypot(x - c[0], z - c[1]) < c[2]) return true;
+            }
+            return false;
+        }
         for (let i = 0; i < count; i++) {
-            const near = i < 150;
+            const near = i < 230;
             const a = (i / count) * Math.PI * 2 + Math.random() * 0.09;
-            const r = near ? 43 + Math.random() * 10 : 58 + Math.random() * 100;
-            const x = Math.cos(a) * r;
-            const z = Math.sin(a) * r;
+            let r = near ? 55 + Math.random() * 33 : 100 + Math.random() * 120;
+            let x = Math.cos(a) * r;
+            let z = Math.sin(a) * r;
+            for (let tries = 0; tries < 3 && inClearing(x, z); tries++) {
+                r += 12;
+                x = Math.cos(a + tries * 0.08) * r;
+                z = Math.sin(a + tries * 0.08) * r;
+            }
             const h = near ? (7.5 + Math.random() * 5.5) : (6 + Math.random() * 9);
             const w = near ? (1.6 + Math.random() * 1.1) : (1.5 + Math.random() * 1.4);
             const snowTop = Math.random() > 0.15;
@@ -1860,9 +1902,9 @@
         const peaks = new THREE.InstancedMesh(peakGeo, MAT.mountain, 58);
         for (let p = 0; p < 58; p++) {
             const a = (p / 58) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-            const r = 150 + Math.random() * 76;
-            const ph = 10 + Math.random() * 19;
-            const pw = 28 + Math.random() * 38;
+            const r = 175 + Math.random() * 85;
+            const ph = 18 + Math.random() * 24;
+            const pw = 38 + Math.random() * 42;
             dummy.position.set(Math.cos(a) * r, ph * 0.5 - 5, Math.sin(a) * r);
             dummy.rotation.set(0, Math.random() * Math.PI, 0);
             dummy.scale.set(pw, ph, pw * (0.7 + Math.random() * 0.4));
@@ -1896,6 +1938,195 @@
         }
         rocks.instanceMatrix.needsUpdate = true;
         scene.add(rocks);
+    }
+
+    /* ---------------------------------------------------------------- open world */
+
+    function buildFrozenLake(cx, cz, r) {
+        const ice = new THREE.Mesh(
+            new THREE.CircleGeometry(r, 56),
+            stdMat({ color: 0xa9d8ee, roughness: 0.12, metalness: 0.32, env: 1.7, transparent: true, opacity: 0.94 })
+        );
+        ice.rotation.x = -Math.PI / 2;
+        ice.position.set(cx, 0.035, cz);
+        ice.receiveShadow = true;
+        scene.add(ice);
+
+        const rim = new THREE.Mesh(new THREE.RingGeometry(r - 0.5, r + 0.2, 56), MAT.snowCap);
+        rim.rotation.x = -Math.PI / 2;
+        rim.position.set(cx, 0.045, cz);
+        scene.add(rim);
+
+        const crackMat = new THREE.LineBasicMaterial({ color: 0xd8f2ff, transparent: true, opacity: 0.65 });
+        for (let i = 0; i < 9; i++) {
+            const a = (i / 9) * Math.PI * 2 + 0.3;
+            const p1 = new THREE.Vector3(cx + Math.cos(a) * r * 0.18, 0.055, cz + Math.sin(a) * r * 0.18);
+            const p2 = new THREE.Vector3(cx + Math.cos(a + 0.15) * r * 0.55, 0.055, cz + Math.sin(a + 0.15) * r * 0.55);
+            const p3 = new THREE.Vector3(cx + Math.cos(a + 0.05) * r * 0.9, 0.055, cz + Math.sin(a + 0.05) * r * 0.9);
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1, p2, p3]), crackMat));
+        }
+
+        // A small fishing hut and a sled give the lake a landmark.
+        const hut = new THREE.Group();
+        hut.position.set(cx - r * 0.55, 0, cz + r * 0.4);
+        scene.add(hut);
+        const hutBody = new THREE.Mesh(rbox(2.6, 2.2, 2.4, 0.04, 2), MAT.woodDark);
+        hutBody.position.y = 1.1;
+        hutBody.castShadow = true;
+        hut.add(hutBody);
+        const hutRoof = new THREE.Mesh(rbox(3.1, 0.18, 2.9, 0.03, 2), MAT.snowCap);
+        hutRoof.position.y = 2.28;
+        hutRoof.rotation.x = 0.1;
+        hut.add(hutRoof);
+        const hutWindow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.05), MAT.window);
+        hutWindow.position.set(0, 1.3, -1.23);
+        hut.add(hutWindow);
+        addCollider(cx - r * 0.55, cz + r * 0.4, 1.7, 2.3);
+    }
+
+    function buildSnowMaze(cx, cz) {
+        const blocks = [
+            [-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2],
+            [2, -1], [2, 0], [2, 1], [2, 2],
+            [0, -1], [0, 1], [0, 2],
+            [-2, 0], [-2, 1], [-2, 2],
+            [-1, 1], [1, 1]
+        ];
+        const step = 5.2;
+        blocks.forEach(function (b, i) {
+            const x = cx + b[0] * step;
+            const z = cz + b[1] * step;
+            const wall = new THREE.Mesh(rbox(4.4, 1.9 + (i % 3) * 0.25, 4.4, 0.05, 2), MAT.snowCap);
+            wall.position.set(x, 0.95, z);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            scene.add(wall);
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.18, 0.25), MAT.red);
+            stripe.position.set(x, 1.55, z - 2.2);
+            scene.add(stripe);
+            addCollider(x, z, 2.2, 1.9 + (i % 3) * 0.25);
+        });
+        buildJumpPad(cx, cz);
+    }
+
+    function buildWatchtower(cx, cz) {
+        const g = new THREE.Group();
+        g.position.set(cx, 0, cz);
+        scene.add(g);
+        const legGeo = new THREE.CylinderGeometry(0.18, 0.24, 5.7, 8);
+        [-1, 1].forEach(function (sx) {
+            [-1, 1].forEach(function (sz) {
+                const leg = new THREE.Mesh(legGeo, MAT.woodDark);
+                leg.position.set(sx * 2.4, 2.85, sz * 2.4);
+                leg.castShadow = true;
+                g.add(leg);
+                addCollider(cx + sx * 2.4, cz + sz * 2.4, 0.35);
+            });
+        });
+        [2.8, 4.3].forEach(function (y, li) {
+            const size = li === 0 ? 6.4 : 4.6;
+            const deck = new THREE.Mesh(rbox(size, 0.24, size, 0.04, 2), MAT.wood);
+            deck.position.set(cx, y, cz);
+            deck.castShadow = true;
+            deck.receiveShadow = true;
+            scene.add(deck);
+            const snow = new THREE.Mesh(rbox(size, 0.1, size, 0.03, 1), MAT.snowCap);
+            snow.position.set(cx, y + 0.16, cz);
+            scene.add(snow);
+            if (li === 1) {
+                const railGeo = new THREE.BoxGeometry(size, 0.1, 0.1);
+                [[0, -size / 2], [0, size / 2]].forEach(function (p) {
+                    const rail = new THREE.Mesh(railGeo, MAT.woodDark);
+                    rail.position.set(cx + p[0], y + 0.65, cz + p[1]);
+                    g.add(rail);
+                });
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.3, 4), MAT.woodDark);
+                roof.position.set(cx, 5.55, cz);
+                roof.rotation.y = Math.PI / 4;
+                roof.castShadow = true;
+                scene.add(roof);
+                const roofSnow = new THREE.Mesh(new THREE.ConeGeometry(3.5, 0.32, 4), MAT.snowCap);
+                roofSnow.position.set(cx, 5.85, cz);
+                roofSnow.rotation.y = Math.PI / 4;
+                scene.add(roofSnow);
+            }
+        });
+        addCollider(cx, cz, 3.1, 2.8);
+        addCollider(cx, cz, 2.2, 4.3);
+        const glow = makeGlowSprite(0xffb666, 0.8, 0.35);
+        glow.position.set(cx, 4.3, cz);
+        scene.add(glow);
+    }
+
+    function buildSnowSteps(x, z) {
+        const heights = [0.7, 1.4, 2.1];
+        heights.forEach(function (h, i) {
+            const step = new THREE.Mesh(rbox(2.2, h, 2.2, 0.04, 2), MAT.snowCap);
+            step.position.set(x + i * 2.1, h / 2, z);
+            step.castShadow = true;
+            step.receiveShadow = true;
+            scene.add(step);
+            addCollider(x + i * 2.1, z, 1.15, h);
+        });
+    }
+
+    function buildJumpPad(x, z) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        scene.add(g);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.22, 24), stdMat({ color: 0x1f6b4a, metalness: 0.25, roughness: 0.4, env: 0.9 }));
+        pad.position.y = 0.12;
+        pad.receiveShadow = true;
+        g.add(pad);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.08, 8, 28), new THREE.MeshStandardMaterial({ color: 0x7dffc0, emissive: 0x2ee88a, emissiveIntensity: 1.8, roughness: 0.3 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.26;
+        g.add(ring);
+        const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 4), MAT.gold);
+        arrow.position.y = 0.7;
+        g.add(arrow);
+        const glow = makeGlowSprite(0x6dffb4, 0.9, 0.4);
+        glow.position.y = 0.4;
+        g.add(glow);
+        jumpPads.push({ x: x, z: z, r: 1.55, cd: 0 });
+    }
+
+    function buildDynamicProp(x, z, kind) {
+        const g = new THREE.Group();
+        g.position.set(x, kind === 'barrel' ? 0.56 : 0.45, z);
+        scene.add(g);
+        if (kind === 'barrel') {
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.5, 1.12, 16), MAT.wood);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            g.add(body);
+            const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.06, 16), MAT.snowCap);
+            lid.position.y = 0.59;
+            g.add(lid);
+            [0.34, -0.34].forEach(function (y) {
+                const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.06, 16), MAT.steel);
+                hoop.position.y = y;
+                g.add(hoop);
+            });
+            g.rotation.y = Math.random() * Math.PI;
+        } else {
+            const box = new THREE.Mesh(rbox(0.9, 0.9, 0.9, 0.03, 2), MAT.wood);
+            box.castShadow = true;
+            box.receiveShadow = true;
+            g.add(box);
+            const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.94), MAT.gold);
+            g.add(ribbon);
+            const cap = new THREE.Mesh(rbox(0.94, 0.08, 0.94, 0.02, 1), MAT.snowCap);
+            cap.position.y = 0.48;
+            g.add(cap);
+            g.rotation.y = Math.random() * Math.PI;
+        }
+        dynamicProps.push({
+            mesh: g, kind: kind, x: x, z: z, y: kind === 'barrel' ? 0.56 : 0.45,
+            homeX: x, homeZ: z,
+            vx: 0, vy: 0, vz: 0, size: kind === 'barrel' ? 0.56 : 0.45,
+            held: false, spin: 0
+        });
     }
 
     /* -------------------------------------------------------------- string lights */
@@ -2023,12 +2254,43 @@
         buildCrateStack(-32, -11, 0.4);
         buildCrateStack(32, 11, Math.PI - 0.4);
         buildCrateStack(12, -33, 1.2);
+
+        // Outer outposts: a fishing lake, a snow maze, a lookout tower and four more cabins.
+        buildCabin(-58, 48, 0.4);
+        buildCabin(55, -20, Math.PI - 0.3);
+        buildCabin(-45, -72, 0.15);
+        buildCabin(70, 30, Math.PI + 0.2);
+        buildContainer(-72, 18, 0.4, MAT.containerGreen);
+        buildContainer(64, -72, Math.PI + 0.2, MAT.containerRed);
+        buildContainer(-18, 72, -0.3, MAT.containerGreen);
+        buildFrozenLake(58, -52, 16);
+        buildSnowMaze(-58, -50);
+        buildWatchtower(52, 52);
+        buildSnowSteps(-21, -6);
+        buildSnowSteps(21, 6);
+        buildSnowSteps(47, 48);
+        buildJumpPad(0, 60);
+        buildJumpPad(60, 0);
+        buildJumpPad(-60, 0);
+        buildJumpPad(0, -60);
+        buildJumpPad(58, -33);
+        buildJumpPad(-58, -30);
+
+        // Sandbox props: crates and barrels you can grab, carry and throw.
+        [[0, 16], [3, 16], [-3, 16], [10, 4], [-12, 8], [24, -10], [30, -6], [40, 10], [-30, 20], [-42, 8], [20, 40], [-20, 45], [62, -30], [48, 40], [-50, 35]].forEach(function (p, i) {
+            buildDynamicProp(p[0], p[1], i % 3 === 0 ? 'barrel' : 'crate');
+        });
+
         buildLamp(-36, -36, true);
         buildLamp(36, -36, true);
         buildLamp(36, 36, true);
         buildLamp(-36, 36, true);
         buildLamp(0, -36, false);
         buildLamp(0, 36, false);
+        buildLamp(-72, -72, true);
+        buildLamp(72, -72, true);
+        buildLamp(72, 72, true);
+        buildLamp(-72, 72, true);
         buildTree();
         buildStringLights();
         buildBackdrop();
@@ -2040,9 +2302,13 @@
     const fpDaggers = new THREE.Group();
     const fpPistol = new THREE.Group();
     const fpRifle = new THREE.Group();
+    const fpSniper = new THREE.Group();
     let rifleFlash = null;
     let pistolFlash = null;
     let rifleFlashLight = null;
+    let sniperFlash = null;
+    let sniperFlashLight = null;
+    let sniperBolt = null;
     let daggerRight = null;
     let daggerLeft = null;
     let pistolSlide = null;
@@ -2256,7 +2522,82 @@
         fpRifle.visible = false;
         viewmodelRoot.add(fpRifle);
 
-        [fpDaggers, fpPistol, fpRifle].forEach(function (group) {
+        /* --- Candy Cane Longshot (sniper) -------------------------------------- */
+        const candyBarrelMat = stdMat({ map: getCandyTexture(), roughness: 0.3, metalness: 0.08, env: 0.9 });
+        const longReceiver = new THREE.Mesh(rbox(0.075, 0.1, 0.62, 0.014, 2), gunMetal);
+        longReceiver.position.set(0.22, -0.2, -0.5);
+        fpSniper.add(longReceiver);
+        const longBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.024, 0.98, 12), candyBarrelMat);
+        longBarrel.rotation.x = Math.PI / 2;
+        longBarrel.position.set(0.22, -0.19, -1.26);
+        fpSniper.add(longBarrel);
+        const longBrake = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.11, 10), gunMetal);
+        longBrake.rotation.x = Math.PI / 2;
+        longBrake.position.set(0.22, -0.19, -1.78);
+        fpSniper.add(longBrake);
+        const longStock = new THREE.Mesh(rbox(0.065, 0.1, 0.3, 0.014, 2), woodGrip);
+        longStock.position.set(0.22, -0.21, -0.13);
+        fpSniper.add(longStock);
+        const longCheek = new THREE.Mesh(rbox(0.06, 0.035, 0.2, 0.01, 2), MAT.gold);
+        longCheek.position.set(0.22, -0.155, -0.14);
+        fpSniper.add(longCheek);
+        const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.44, 12), polymer);
+        scopeTube.rotation.x = Math.PI / 2;
+        scopeTube.position.set(0.22, -0.105, -0.56);
+        fpSniper.add(scopeTube);
+        [-1, 1].forEach(function (s) {
+            const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.043, 0.09, 12), gunMetal);
+            bell.rotation.x = Math.PI / 2;
+            bell.position.set(0.22, -0.105, -0.56 + s * 0.23);
+            fpSniper.add(bell);
+        });
+        const scopeLens = new THREE.Mesh(new THREE.CircleGeometry(0.045, 20), MAT.glass);
+        scopeLens.position.set(0.22, -0.105, -0.335);
+        fpSniper.add(scopeLens);
+        const scopeGlint = new THREE.Mesh(new THREE.CircleGeometry(0.009, 8), new THREE.MeshBasicMaterial({ color: 0x9fe6ff, fog: false }));
+        scopeGlint.position.set(0.22, -0.105, -0.334);
+        fpSniper.add(scopeGlint);
+        const longMag = new THREE.Mesh(rbox(0.05, 0.16, 0.13, 0.012, 2), polymer);
+        longMag.position.set(0.22, -0.3, -0.45);
+        longMag.rotation.x = 0.1;
+        fpSniper.add(longMag);
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), MAT.gold);
+        bolt.rotation.z = Math.PI / 2;
+        bolt.position.set(0.285, -0.17, -0.42);
+        fpSniper.add(bolt);
+        sniperBolt = bolt;
+        const longGrip = new THREE.Mesh(rbox(0.045, 0.13, 0.07, 0.014, 2), woodGrip);
+        longGrip.position.set(0.22, -0.31, -0.3);
+        longGrip.rotation.x = 0.3;
+        fpSniper.add(longGrip);
+        const longGuard = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 5, 12, Math.PI), gunMetal);
+        longGuard.position.set(0.22, -0.245, -0.34);
+        longGuard.rotation.set(Math.PI / 2, 0, 0);
+        fpSniper.add(longGuard);
+        const bipod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), gunMetal);
+        bipod.position.set(0.22, -0.3, -1.35);
+        bipod.rotation.x = 0.5;
+        fpSniper.add(bipod);
+        [-1, 1].forEach(function (s) {
+            const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 5), MAT.pine);
+            leaf.position.set(0.22 + s * 0.05, -0.12, -0.1);
+            leaf.rotation.z = s * 0.7;
+            fpSniper.add(leaf);
+        });
+        addGlovedHand(fpSniper, 0.215, -0.25, -0.78, 0.12, -0.18, 0);
+        addGlovedHand(fpSniper, 0.225, -0.3, -0.29, 0.18, 0.1, 0);
+        sniperFlash = makeGlowSprite(0xffe6b8, 0.7, 0.0);
+        sniperFlash.position.set(0.22, -0.19, -1.86);
+        fpSniper.add(sniperFlash);
+        sniperFlashLight = new THREE.PointLight(0xffc98a, 0, 8, 1.6);
+        sniperFlashLight.position.set(0.22, -0.19, -1.86);
+        fpSniper.add(sniperFlashLight);
+        fpSniper.scale.setScalar(0.6);
+        fpSniper.position.set(0.12, -0.14, -0.55);
+        fpSniper.visible = false;
+        viewmodelRoot.add(fpSniper);
+
+        [fpDaggers, fpPistol, fpRifle, fpSniper].forEach(function (group) {
             group.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
         });
     }
@@ -2574,6 +2915,15 @@
             toneHit(0, 76, 24, 0.58, 0.5 * blast, 'sine');
             noiseHit(0.02, 0.4, 'highpass', 2200, 5200, 0.15 * blast, 0.8);
             toneHit(0.05, 1500, 3100, 0.24, 0.04 * blast, 'sine');
+        } else if (kind === 'sniper') {
+            noiseHit(0, 0.3, 'lowpass', 5600, 260, 0.5 * Math.max(0.25, att), 0.5);
+            toneHit(0, 92, 30, 0.34, 0.42 * Math.max(0.25, att), 'sine');
+            toneHit(0.06, 1800, 700, 0.12, 0.05 * Math.max(0.25, att), 'sine');
+        } else if (kind === 'reload') {
+            noiseHit(0, 0.045, 'highpass', 1300, 2800, 0.09, 0.7);
+            toneHit(0.07, 520, 430, 0.05, 0.05, 'square');
+        } else if (kind === 'slide') {
+            noiseHit(0, 0.28, 'bandpass', 620, 1700, 0.15, 1.1);
         }
     }
 
@@ -2645,8 +2995,13 @@
 
     let flashTime = 0;
     function fireMuzzleFlash(which) {
-        flashTime = 0.09;
-        if (which === 'rifle' && rifleFlash) {
+        flashTime = 0.12;
+        if (which === 'sniper' && sniperFlash) {
+            sniperFlash.material.opacity = 1.0;
+            sniperFlash.scale.set(0.9 + Math.random() * 0.6, 0.9 + Math.random() * 0.6, 1);
+            if (sniperFlashLight) sniperFlashLight.intensity = 4.2;
+            if (sniperBolt) sniperBolt.position.z = -0.52;
+        } else if (which === 'rifle' && rifleFlash) {
             rifleFlash.material.opacity = 0.95;
             rifleFlash.scale.set(0.7 + Math.random() * 0.5, 0.7 + Math.random() * 0.5, 1);
             if (rifleFlashLight) rifleFlashLight.intensity = 2.4;
@@ -2663,6 +3018,9 @@
                 if (rifleFlash) rifleFlash.material.opacity = 0;
                 if (pistolFlash) pistolFlash.material.opacity = 0;
                 if (rifleFlashLight) rifleFlashLight.intensity = 0;
+                if (sniperFlash) sniperFlash.material.opacity = 0;
+                if (sniperFlashLight) sniperFlashLight.intensity = 0;
+                if (sniperBolt) sniperBolt.position.z = -0.42;
             }
         }
     }
@@ -2722,10 +3080,18 @@
         if (activePickups.length >= 3) return;
         const kinds = ['rudolph_bomb', 'eggnog_speed', 'gingerbread_heal'];
         const kind = kinds[Math.floor(Math.random() * kinds.length)];
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 6 + Math.random() * 22;
-        const x = Math.cos(angle) * dist;
-        const z = Math.sin(angle) * dist;
+        let x = 0, z = 0;
+        for (let tries = 0; tries < 8; tries++) {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 8 + Math.random() * 68;
+            x = Math.cos(angle) * dist;
+            z = Math.sin(angle) * dist;
+            let clear = true;
+            for (let c = 0; c < colliders.length; c++) {
+                if (Math.hypot(x - colliders[c].x, z - colliders[c].z) < colliders[c].r + 2) { clear = false; break; }
+            }
+            if (clear) break;
+        }
 
         const colorHex = kind === 'rudolph_bomb' ? 0xc62828 : (kind === 'eggnog_speed' ? 0xd9a12b : 0x2f8a4e);
         const g = new THREE.Group();
@@ -2947,6 +3313,18 @@
         player.grenades = GRENADE.max;
         player.grenadeCd = 0;
         player.stepSide = 1;
+        player.ammo = MAG_SIZES.slice();
+        player.reloading = false;
+        player.slideTimer = 0;
+        player.slideCd = 0;
+        player.wallJumpTimer = 0;
+        player.wallCd = 0;
+        player.heldProp = null;
+        dynamicProps.forEach(function (p) {
+            p.held = false; p.x = p.homeX; p.z = p.homeZ; p.y = p.size;
+            p.vx = 0; p.vy = 0; p.vz = 0;
+            p.mesh.position.set(p.x, p.y, p.z);
+        });
         for (let gi = 0; gi < activeGrenades.length; gi++) scene.remove(activeGrenades[gi].mesh);
         activeGrenades.length = 0;
         updateGrenadeHud();
@@ -2954,6 +3332,10 @@
         player.recoilOffset = 0;
         player.swingProgress = 0;
         player.bobClock = 0;
+        setGrabHint('');
+        document.body.classList.remove('scoped');
+        const scopeReset = $('scopeOverlay');
+        if (scopeReset) scopeReset.classList.remove('on');
 
         rival.hp = 100;
         rival.score = 0;
@@ -3186,50 +3568,185 @@
         if (aim) player.isSprinting = false;
     }
 
+    function eyeLevel() {
+        if (player.slideTimer > 0) return 1.0;
+        return player.isCrouching ? 1.15 : 1.8;
+    }
+
+    function platformTopAt(x, z) {
+        let top = 0;
+        for (let i = 0; i < colliders.length; i++) {
+            const c = colliders[i];
+            if (c.top && Math.hypot(x - c.x, z - c.z) < c.r * 0.94) top = Math.max(top, c.top);
+        }
+        return top;
+    }
+
+    function startSlide() {
+        if (player.slideTimer > 0 || player.slideCd > 0 || !player.grounded || !matchActive || matchOver) return;
+        player.slideTimer = 0.95;
+        player.slideCd = 1.25;
+        player.slideSpray = 0;
+        player.isCrouching = false;
+        player.isSprinting = false;
+        $('hudStance').innerText = 'SLIDE';
+        sfx('slide', 0);
+        showCallout('SLIDE', 500);
+    }
+
+    function startReload() {
+        const spec = ARSENAL[player.weaponIdx];
+        if (!spec.mag || player.reloading || !matchActive || matchOver) return;
+        if (player.ammo[player.weaponIdx] >= spec.mag) return;
+        player.reloading = true;
+        player.reloadStart = Date.now();
+        player.reloadEnd = player.reloadStart + spec.reloadMs;
+        sfx('reload', 0);
+        showCallout('RELOADING ' + spec.name.toUpperCase(), Math.min(1400, spec.reloadMs));
+        updateAmmoHud();
+    }
+
+    function updateAmmoHud() {
+        const magEl = $('ammoMag');
+        if (!magEl) return;
+        const spec = ARSENAL[player.weaponIdx];
+        const mag = player.ammo[player.weaponIdx];
+        const cap = $('ammoCap');
+        const state = $('ammoState');
+        const bar = $('reloadBar');
+        if (!spec.mag) {
+            magEl.innerText = '∞';
+            cap.innerText = 'MELEE';
+            state.innerText = 'NO RELOAD';
+            bar.style.width = '0%';
+            return;
+        }
+        magEl.innerText = mag;
+        cap.innerText = '/ ' + spec.mag;
+        if (player.reloading) {
+            const p = clamp(1 - (player.reloadEnd - Date.now()) / spec.reloadMs, 0, 1);
+            state.innerText = 'RELOADING';
+            bar.style.width = Math.round(p * 100) + '%';
+        } else {
+            state.innerText = mag <= 0 ? 'PRESS R' : 'R RELOAD';
+            bar.style.width = '0%';
+        }
+    }
+
     function toggleCrouch() {
+        const pushing = player.isSprinting || (joyInput.active && joyInput.z < -0.3);
+        if (pushing && player.grounded && player.slideTimer <= 0) {
+            startSlide();
+            return;
+        }
         player.isCrouching = !player.isCrouching;
         $('hudStance').innerText = player.isCrouching ? 'CROUCH' : 'STAND';
     }
 
     function triggerJump() {
-        if (player.grounded && matchActive && !matchOver) {
+        if (!matchActive || matchOver) return;
+        if (player.slideTimer > 0) {
+            player.slideTimer = 0;
+            player.vy = 8.8;
+            player.grounded = false;
+            $('hudStance').innerText = 'JUMP';
+            return;
+        }
+        if (player.grounded) {
             player.isCrouching = false;
             $('hudStance').innerText = 'JUMP';
             player.vy = activeGameMode === 'chaos' ? 14.5 : 9.5;
             player.grounded = false;
+            return;
         }
+        const feet = player.y - eyeLevel();
+        if (player.wallCd <= 0) {
+            let mantle = null, mantleD = 1e9;
+            for (let i = 0; i < colliders.length; i++) {
+                const c = colliders[i];
+                if (!c.top || c.top < feet + 0.3 || c.top > feet + 1.9) continue;
+                const d = Math.hypot(player.x - c.x, player.z - c.z);
+                if (d < c.r + 1.15 && d < mantleD) { mantle = c; mantleD = d; }
+            }
+            if (mantle) {
+                player.y = mantle.top + eyeLevel() + 0.02;
+                player.vy = 0;
+                player.grounded = true;
+                player.wallCd = 0.3;
+                $('hudStance').innerText = 'MANTLE';
+                showCallout('MANTLE', 500);
+                return;
+            }
+            let wall = null;
+            for (let i = 0; i < colliders.length; i++) {
+                const c = colliders[i];
+                const d = Math.hypot(player.x - c.x, player.z - c.z) - c.r;
+                if (d < 0.55 && d > -0.4) { wall = c; break; }
+            }
+            if (wall) {
+                const dx = player.x - wall.x, dz = player.z - wall.z;
+                const d = Math.max(0.001, Math.hypot(dx, dz));
+                player.wallJumpX = (dx / d) * 10.5;
+                player.wallJumpZ = (dz / d) * 10.5;
+                player.wallJumpTimer = 0.28;
+                player.vy = 9.4;
+                player.wallCd = 0.4;
+                player.grounded = false;
+                $('hudStance').innerText = 'WALL JUMP';
+                showCallout('WALL JUMP', 500);
+                return;
+            }
+        }
+        showCallout('JUMP TO A LEDGE: MANTLE · JUMP ON A WALL: BOUNCE', 900);
     }
 
     function equipWeapon(idx) {
+        if (idx < 0 || idx >= ARSENAL.length) return;
         player.weaponIdx = idx;
+        player.reloading = false;
         fpDaggers.visible = (idx === 0);
         fpPistol.visible = (idx === 1);
         fpRifle.visible = (idx === 2);
-        for (let i = 0; i < 3; i++) {
+        fpSniper.visible = (idx === 3);
+        for (let i = 0; i < ARSENAL.length; i++) {
             const btn = $('slotBtn' + i);
             if (!btn) continue;
             btn.classList.toggle('border-b-red-400', i === idx);
             btn.classList.toggle('border-b-transparent', i !== idx);
             btn.classList.toggle('opacity-65', i !== idx);
         }
+        if (idx !== 3) {
+            document.body.classList.remove('scoped');
+            const scopeOff = $('scopeOverlay');
+            if (scopeOff) scopeOff.classList.remove('on');
+        }
+        updateAmmoHud();
     }
 
     /* ----------------------------------------------------------------- combat */
 
     function attemptFire() {
         if (!matchActive || matchOver || settingsOpen) return;
+        if (player.heldProp) { throwHeldProp(); return; }
         const now = Date.now();
         const spec = ARSENAL[player.weaponIdx];
+        if (player.reloading) return;
+        if (spec.mag && player.ammo[player.weaponIdx] <= 0) { startReload(); return; }
         if (spec.id === 1 && !pistolUnlocked) return;
         if (now - player.lastShotMs < spec.cooldownMs) return;
 
         player.lastShotMs = now;
         if (spec.id === 1) pistolUnlocked = false;
+        if (spec.mag) {
+            player.ammo[player.weaponIdx] = Math.max(0, player.ammo[player.weaponIdx] - 1);
+            updateAmmoHud();
+        }
 
         player.recoilOffset = Math.min(1, player.recoilOffset + 0.42);
         player.pitch = Math.min(1.35, player.pitch + spec.recoil);
 
         runWeaponAttack(spec.id, player.x, player.y, player.z, player.yaw, player.pitch, true);
+        if (spec.mag && player.ammo[player.weaponIdx] <= 0) startReload();
         if (!soloBot) {
             sendPeerMsg({ type: 'fire', weaponIdx: spec.id, x: player.x, y: player.y, z: player.z, yaw: player.yaw, pitch: player.pitch });
         }
@@ -3276,6 +3793,64 @@
                 pitch + (Math.random() - 0.5) * spread,
                 'snowball', spec.damage, spec.speed, fromLocal
             );
+        } else if (wepIdx === 3) {
+            sfx('sniper', fromLocal ? 0 : dist);
+            if (fromLocal) fireMuzzleFlash('sniper');
+            const spread = fromLocal ? (player.isAiming ? 0.0015 : 0.02) : 0.0015;
+            sniperShot(
+                x, y, z,
+                yaw + (Math.random() - 0.5) * spread,
+                pitch + (Math.random() - 0.5) * spread,
+                spec.damage, fromLocal
+            );
+        }
+    }
+
+    function sniperShot(x, y, z, yaw, pitch, dmg, fromLocal) {
+        const dx = -Math.sin(yaw) * Math.cos(pitch);
+        const dy = Math.sin(pitch);
+        const dz = -Math.cos(yaw) * Math.cos(pitch);
+        const target = fromLocal ? rival : player;
+        const step = 0.8;
+        let hit = false;
+        let ex = x, ey = y, ez = z;
+        for (let i = 1; i <= 130; i++) {
+            const px = x + dx * i * step;
+            const py = y + dy * i * step;
+            const pz = z + dz * i * step;
+            if (py < 0.05) break;
+            ex = px; ey = py; ez = pz;
+            if (Math.hypot(px - target.x, pz - target.z) < 1.15 && Math.abs(py - 1.45) < 1.4) {
+                hit = true;
+                break;
+            }
+            let blocked = false;
+            for (let c = 0; c < colliders.length; c++) {
+                const col = colliders[c];
+                if (Math.hypot(px - col.x, pz - col.z) < col.r * 0.85 && py < (col.top || 4.8)) { blocked = true; break; }
+            }
+            if (blocked) break;
+        }
+
+        const tracer = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, z), new THREE.Vector3(ex, ey, ez)]),
+            new THREE.LineBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.85, fog: false })
+        );
+        scene.add(tracer);
+        setTimeout(function () { scene.remove(tracer); tracer.geometry.dispose(); tracer.material.dispose(); }, 110);
+
+        if (!hit) return;
+        spawnBurst(ex, ey, ez, 0xd8f4ff, 14, { speed: 5, size: 0.14, life: 0.6, additive: true });
+        if (fromLocal && soloBot) {
+            showHitmarker();
+            showDamageNumber(target.x, 1.7, target.z, dmg, 'big');
+            cameraShake = Math.max(cameraShake, 0.3);
+            inflictRivalDamage(dmg);
+            showCallout('LONGSHOT  -' + dmg, 900);
+        } else if (!fromLocal) {
+            cameraShake = Math.max(cameraShake, 0.42);
+            inflictLocalDamage(dmg);
+            showCallout('SNIPED  -' + dmg, 900);
         }
     }
 
@@ -3298,6 +3873,15 @@
             const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x2c8fc4, emissiveIntensity: 2.2, roughness: 0.2, metalness: 0.1 }));
             shard.add(makeGlowSprite(0x76c8ff, 0.45, 0.5));
             mesh = shard;
+        } else if (kind === 'sniper') {
+            const dir = new THREE.Vector3(dx, dy, dz);
+            const bolt = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.02, 0.02, 1.25, 6),
+                new THREE.MeshBasicMaterial({ color: 0xd8f4ff, fog: false })
+            );
+            bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+            bolt.add(makeGlowSprite(0x9fdcff, 0.42, 0.7));
+            mesh = bolt;
         } else {
             const ball = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.65, metalness: 0.02, emissive: 0x9fc2dd, emissiveIntensity: 0.55 }));
             ball.add(makeGlowSprite(0xdceeff, 0.18, 0.4));
@@ -3352,10 +3936,12 @@
 
     function clampToArena(pos) {
         const bound = ARENA_RADIUS - 1.6;
+        const feet = pos === player ? player.y - eyeLevel() : 0;
         pos.x = Math.max(-bound, Math.min(bound, pos.x));
         pos.z = Math.max(-bound, Math.min(bound, pos.z));
         for (let i = 0; i < colliders.length; i++) {
             const c = colliders[i];
+            if (c.top && feet >= c.top - 0.08) continue;
             const dx = pos.x - c.x;
             const dz = pos.z - c.z;
             const d = Math.hypot(dx, dz);
@@ -3366,8 +3952,152 @@
         }
     }
 
+    let lastGrabHint = '';
+    function setGrabHint(text) {
+        if (text === lastGrabHint) return;
+        lastGrabHint = text;
+        const el = $('grabHint');
+        if (!el) return;
+        if (!text) el.classList.add('hidden');
+        else { el.classList.remove('hidden'); el.innerText = text; }
+    }
+
+    function toggleGrab() {
+        if (!matchActive || matchOver) return;
+        if (player.heldProp) {
+            const p = player.heldProp;
+            p.held = false;
+            p.vy = 0.4;
+            player.heldProp = null;
+            showCallout('DROP', 500);
+            return;
+        }
+        let best = null, bestD = 3.6;
+        for (let i = 0; i < dynamicProps.length; i++) {
+            const p = dynamicProps[i];
+            const dx = p.x - player.x, dz = p.z - player.z;
+            const d = Math.hypot(dx, dz);
+            if (d > bestD || d < 0.001 || p.held) continue;
+            const facing = (-Math.sin(player.yaw) * dx - Math.cos(player.yaw) * dz) / d;
+            if (facing > 0.25) { best = p; bestD = d; }
+        }
+        if (best) {
+            best.held = true;
+            best.vx = best.vy = best.vz = 0;
+            player.heldProp = best;
+            sfx('pickup', 0);
+            showCallout('HOLDING ' + best.kind.toUpperCase() + ' — LEFT CLICK THROW · E DROP', 1300);
+        }
+    }
+
+    function throwHeldProp() {
+        const p = player.heldProp;
+        if (!p) return;
+        p.held = false;
+        player.heldProp = null;
+        const dx = -Math.sin(player.yaw) * Math.cos(player.pitch);
+        const dy = Math.sin(player.pitch);
+        const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+        p.vx = dx * 19;
+        p.vy = dy * 19 + 3.4;
+        p.vz = dz * 19;
+        p.spin = 9;
+        sfx('grenade_throw', 0);
+        showCallout('THROW', 400);
+    }
+
+    function updateJumpPads(dt) {
+        for (let i = 0; i < jumpPads.length; i++) {
+            const pad = jumpPads[i];
+            if (pad.cd > 0) pad.cd = Math.max(0, pad.cd - dt);
+            if (!matchActive || matchOver || !player.grounded || pad.cd > 0) continue;
+            if (Math.hypot(player.x - pad.x, player.z - pad.z) > pad.r) continue;
+            pad.cd = 1.1;
+            player.vy = 18.5;
+            player.grounded = false;
+            player.slideTimer = 0;
+            $('hudStance').innerText = 'LAUNCH';
+            sfx('pickup', 0);
+            cameraShake = Math.max(cameraShake, 0.18);
+            showCallout('LAUNCH PAD', 600);
+            spawnBurst(player.x, 0.4, player.z, 0x9dffd0, 18, { speed: 6, size: 0.16, life: 0.7, additive: true });
+        }
+    }
+
+    function updateDynamicProps(dt) {
+        let hint = '';
+        let nearest = null, nearestD = 3.6;
+        for (let i = 0; i < dynamicProps.length; i++) {
+            const p = dynamicProps[i];
+            if (p.held) {
+                const dx = -Math.sin(player.yaw) * Math.cos(player.pitch);
+                const dy = Math.sin(player.pitch);
+                const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+                const tx = player.x + dx * 1.9;
+                const ty = Math.max(p.size, player.y - 0.15 + dy * 1.9);
+                const tz = player.z + dz * 1.9;
+                p.x += (tx - p.x) * Math.min(1, dt * 16);
+                p.y += (ty - p.y) * Math.min(1, dt * 16);
+                p.z += (tz - p.z) * Math.min(1, dt * 16);
+                p.vx = p.vy = p.vz = 0;
+                p.mesh.position.set(p.x, p.y, p.z);
+                p.mesh.rotation.y = player.yaw;
+                continue;
+            }
+
+            p.vy -= 24 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.z += p.vz * dt;
+            if (p.y < p.size) {
+                p.y = p.size;
+                p.vy = 0;
+                p.vx *= 0.84;
+                p.vz *= 0.84;
+                if (Math.abs(p.vx) + Math.abs(p.vz) < 0.05) { p.vx = 0; p.vz = 0; }
+            }
+            const bound = ARENA_RADIUS - 2;
+            if (Math.abs(p.x) > bound) { p.x = clamp(p.x, -bound, bound); p.vx *= -0.3; }
+            if (Math.abs(p.z) > bound) { p.z = clamp(p.z, -bound, bound); p.vz *= -0.3; }
+            for (let c = 0; c < colliders.length; c++) {
+                const col = colliders[c];
+                if (col.top && p.y - p.size > col.top - 0.2) continue;
+                const dx = p.x - col.x, dz = p.z - col.z;
+                const d = Math.hypot(dx, dz);
+                if (d < col.r + p.size * 0.6 && d > 0.001) {
+                    p.x += (dx / d) * (col.r + p.size * 0.6 - d);
+                    p.z += (dz / d) * (col.r + p.size * 0.6 - d);
+                    p.vx *= -0.2;
+                    p.vz *= -0.2;
+                }
+            }
+            p.vx *= Math.pow(0.2, dt);
+            p.vz *= Math.pow(0.2, dt);
+            p.mesh.position.set(p.x, p.y, p.z);
+            p.mesh.rotation.y += p.spin * dt;
+            p.spin *= 0.97;
+
+            const ddx = p.x - player.x, ddz = p.z - player.z;
+            const d = Math.hypot(ddx, ddz);
+            if (d < nearestD && d > 0.001) {
+                const facing = (-Math.sin(player.yaw) * ddx - Math.cos(player.yaw) * ddz) / d;
+                if (facing > 0.15) { nearest = p; nearestD = d; }
+            }
+        }
+        if (player.heldProp) hint = '[LEFT CLICK] THROW · [E] DROP';
+        else if (nearest) hint = '[E] GRAB ' + nearest.kind.toUpperCase();
+        setGrabHint(hint);
+    }
+
     function simulate(dt) {
         const dampAlpha = function (speed) { return 1 - Math.exp(-speed * dt); };
+
+        if (player.slideCd > 0) player.slideCd = Math.max(0, player.slideCd - dt);
+        if (player.wallCd > 0) player.wallCd = Math.max(0, player.wallCd - dt);
+        if (player.slideTimer > 0) {
+            player.slideTimer = Math.max(0, player.slideTimer - dt);
+            if (player.slideTimer === 0 && $('hudStance')) $('hudStance').innerText = 'STAND';
+        }
 
         let fwd = 0, right = 0;
         if (!settingsOpen) {
@@ -3378,12 +4108,16 @@
             if (joyInput.active) { fwd = -joyInput.z; right = joyInput.x; }
         }
 
+                const sliding = player.slideTimer > 0;
+        if (sliding) { fwd = Math.max(0.35, fwd); right *= 0.15; }
         const moving = Math.hypot(fwd, right) > 0.05;
-        player.isSprinting = Boolean(heldKeys['shift'] && fwd > 0.2 && !player.isAiming && !player.isCrouching);
+        player.isSprinting = Boolean(heldKeys['shift'] && fwd > 0.2 && !player.isAiming && !player.isCrouching && !sliding);
 
         let speed = 10.5;
-        if (player.isSprinting) speed = 14.8;
-        if (player.isCrouching) speed = 5.8;
+
+        if (sliding) speed = 7.5 + 11.5 * (player.slideTimer / 0.95);
+        else if (player.isSprinting) speed = 14.8;
+        else if (player.isCrouching) speed = 5.8;
         if (player.isAiming) speed *= 0.7;
         if (activeGameMode === 'chaos') speed *= 1.2;
         if (player.speedTimer > 0) speed *= 1.45;
@@ -3393,37 +4127,62 @@
             const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
             player.x += (fx * fwd + rx * right) * speed * dt;
             player.z += (fz * fwd + rz * right) * speed * dt;
-            clampToArena(player);
 
             player.bobClock += dt * (player.isSprinting ? 13.5 : 9.2);
             player.stepClock += dt * (player.isSprinting ? 3.1 : 2.1);
-            if (player.grounded && player.stepClock >= 1) {
+            if (player.grounded && player.stepClock >= 1 && !sliding) {
                 player.stepClock = 0;
                 sfx('step', 0);
-                stampFootprint(player.x, player.z, player.yaw, player.stepSide);
+                if (platformTopAt(player.x, player.z) < 0.1) stampFootprint(player.x, player.z, player.yaw, player.stepSide);
                 player.stepSide *= -1;
             }
         } else {
             player.bobClock += dt * 1.6;
         }
 
+        if (sliding) {
+            player.slideSpray += dt;
+            if (player.slideSpray > 0.075) {
+                player.slideSpray = 0;
+                spawnBurst(player.x - Math.sin(player.yaw) * 0.7, 0.12, player.z - Math.cos(player.yaw) * 0.7, 0xf4fbff, 5, { speed: 2.6, size: 0.12, life: 0.45, gravity: 4 });
+                if (Math.random() > 0.5) stampFootprint(player.x, player.z, player.yaw, player.stepSide);
+            }
+        }
+
+        if (player.wallJumpTimer > 0) {
+            player.wallJumpTimer = Math.max(0, player.wallJumpTimer - dt);
+            player.x += player.wallJumpX * dt;
+            player.z += player.wallJumpZ * dt;
+        }
+        clampToArena(player);
+
         const grav = activeGameMode === 'chaos' ? 16 : 25;
         player.vy -= grav * dt;
         player.y += player.vy * dt;
-        const eyeY = player.isCrouching ? 1.15 : 1.8;
+        const floor = platformTopAt(player.x, player.z);
+        const eyeY = floor + eyeLevel();
         if (player.y <= eyeY) {
             player.y = eyeY;
             player.vy = 0;
             if (!player.grounded) {
                 player.grounded = true;
-                $('hudStance').innerText = player.isCrouching ? 'CROUCH' : 'STAND';
+                if (player.slideTimer <= 0) $('hudStance').innerText = player.isCrouching ? 'CROUCH' : 'STAND';
             }
+        } else if (player.grounded && floor <= 0.01) {
+            player.grounded = false;
+            $('hudStance').innerText = 'AIR';
         }
 
         const targetAim = player.isAiming ? 1 : 0;
         player.aimBlend += (targetAim - player.aimBlend) * dampAlpha(14);
+        const scoped = player.weaponIdx === 3 && player.aimBlend > 0.68;
+        if (fpSniper) fpSniper.visible = player.weaponIdx === 3 && !scoped;
+        document.body.classList.toggle('scoped', scoped);
+        const scopeEl = $('scopeOverlay');
+        if (scopeEl) scopeEl.classList.toggle('on', scoped);
+
         const aimFov = ARSENAL[player.weaponIdx].aimFov;
-        const desiredFov = 75 + (aimFov - 75) * player.aimBlend;
+        const desiredFov = 75 + (aimFov - 75) * player.aimBlend + (sliding ? 5 : 0);
         camera.fov += (desiredFov - camera.fov) * dampAlpha(12);
         camera.updateProjectionMatrix();
 
@@ -3438,13 +4197,32 @@
         camera.position.set(player.x, player.y + bobY, player.z);
         camera.rotation.y = player.yaw;
         camera.rotation.x = player.pitch;
+        camera.rotation.z = sliding ? 0.055 : 0;
 
         player.recoilOffset = Math.max(0, player.recoilOffset - dt * 4);
 
+        if (player.reloading) {
+            const now = Date.now();
+            const spec = ARSENAL[player.weaponIdx];
+            if (now >= player.reloadEnd) {
+                player.reloading = false;
+                player.ammo[player.weaponIdx] = spec.mag;
+                viewmodelRoot.rotation.x = 0;
+                updateAmmoHud();
+                showCallout('MAG READY', 500);
+            } else {
+                const p = clamp((now - player.reloadStart) / spec.reloadMs, 0, 1);
+                viewmodelRoot.rotation.x = -0.42 * Math.sin(p * Math.PI);
+                updateAmmoHud();
+            }
+        } else {
+            viewmodelRoot.rotation.x = 0;
+        }
+
         const swayX = Math.cos(player.bobClock * 0.5) * (moving ? 0.012 : 0.002) * (1 - player.aimBlend * 0.8);
         const swayY = Math.abs(Math.sin(player.bobClock * 0.5)) * (moving ? 0.01 : 0.002) * (1 - player.aimBlend * 0.8);
-        const adsX = player.weaponIdx === 1 ? -0.22 : (player.weaponIdx === 2 ? -0.23 : 0);
-        const adsY = player.weaponIdx === 1 ? 0.13 : (player.weaponIdx === 2 ? 0.13 : 0);
+        const adsX = player.weaponIdx === 1 ? -0.22 : (player.weaponIdx === 2 ? -0.23 : (player.weaponIdx === 3 ? -0.22 : 0));
+        const adsY = player.weaponIdx === 1 ? 0.13 : (player.weaponIdx === 2 ? 0.13 : (player.weaponIdx === 3 ? 0.15 : 0));
 
         viewmodelRoot.position.set(
             swayX + adsX * player.aimBlend,
@@ -3482,6 +4260,8 @@
         if (player.grenadeCd > 0) player.grenadeCd = Math.max(0, player.grenadeCd - dt);
         if (rival.grenadeCd > 0) rival.grenadeCd = Math.max(0, rival.grenadeCd - dt);
         updateGrenades(dt);
+        updateJumpPads(dt);
+        updateDynamicProps(dt);
 
         pickupSpawnClock += dt;
         const spawnEvery = activeGameMode === 'chaos' ? 4.2 : 8.0;
@@ -3643,7 +4423,7 @@
             sfx('grenade_throw', dist);
             showCallout('INCOMING SNOWFLAKE!', 1200);
         }
-        const botWep = dist < 4.5 ? 0 : (Math.random() > 0.4 ? 2 : 1);
+        const botWep = dist < 4.5 ? 0 : (dist > 26 && Math.random() > 0.55 ? 3 : (Math.random() > 0.4 ? 2 : 1));
         const cd = ARSENAL[botWep].cooldownMs + 280;
         if (now - rival.lastShotMs > cd) {
             rival.lastShotMs = now;
@@ -3664,6 +4444,7 @@
         $('hudScoreP1').innerText = player.score;
         $('hudHpBarP2').style.width = rival.hp + '%';
         $('hudScoreP2').innerText = rival.score;
+        updateAmmoHud();
     }
 
     let bannerTimerId = null;
@@ -3698,6 +4479,10 @@
     function evaluateMatchEnd() {
         if (player.score >= SCORE_TO_WIN || rival.score >= SCORE_TO_WIN) {
             matchOver = true;
+            setGrabHint('');
+            document.body.classList.remove('scoped');
+            const scopeEnd = $('scopeOverlay');
+            if (scopeEnd) scopeEnd.classList.remove('on');
             triggerHeld = false;
             if (document.pointerLockElement) {
                 try { document.exitPointerLock(); } catch (e) { /* ignore */ }
@@ -3801,6 +4586,7 @@
         on('slotBtn0', 'click', function () { equipWeapon(0); });
         on('slotBtn1', 'click', function () { equipWeapon(1); });
         on('slotBtn2', 'click', function () { equipWeapon(2); });
+        on('slotBtn3', 'click', function () { equipWeapon(3); });
         on('rudolphBombBtn', 'click', detonateRudolphBomb);
         on('mageSpellHudBtn', 'click', castMageSpell);
         on('grenadeBtn', 'click', throwGrenade);
@@ -3861,6 +4647,9 @@
             if (k === '1') equipWeapon(0);
             if (k === '2') equipWeapon(1);
             if (k === '3') equipWeapon(2);
+            if (k === '4') equipWeapon(3);
+            if (k === 'r') startReload();
+            if (k === 'e') toggleGrab();
             if (k === ' ') { e.preventDefault(); triggerJump(); }
             if (k === 'c') toggleCrouch();
             if (k === 'f') detonateRudolphBomb();
@@ -3880,7 +4669,7 @@
         window.addEventListener('wheel', function (e) {
             if (!matchActive || matchOver) return;
             const dir = e.deltaY > 0 ? 1 : -1;
-            equipWeapon((player.weaponIdx + dir + 3) % 3);
+            equipWeapon((player.weaponIdx + dir + ARSENAL.length) % ARSENAL.length);
         }, { passive: true });
 
         window.addEventListener('mousedown', function (e) {
@@ -3961,11 +4750,13 @@
         document.addEventListener('pointerdown', initAudio, { once: true });
 
         const tips = [
-            'Hold Shift to sprint. Your shots drift more while you move.',
-            'Press G to throw a snowflake grenade. Two charges per life.',
-            'The pistol is exact. The rifle is fast. The daggers hit hardest.',
-            'Gingerbread heals 45 HP and restores one grenade.',
-            'In Mages, press Q for Frost Nova. In Chaos, everything is faster.'
+            'Hold Shift to sprint, then press C to slide under fire.',
+            'Press R to reload. A bright magazine keeps you in the fight.',
+            'Jump at a ledge to mantle. Jump on a wall to bounce off it.',
+            'Press E to grab a crate or barrel. Left click to throw it.',
+            'The Candy Cane Longshot kills in two hits. Aim down sights to scope.',
+            'Jump pads are green rings. They launch you onto roofs and towers.',
+            'Press G to throw a snowflake grenade. Two charges per life.'
         ];
         let tipIndex = 0;
         setInterval(function () {
@@ -4026,6 +4817,15 @@
         fire: attemptFire,
         throwGrenade: throwGrenade,
         grenadeDamageAt: grenadeDamageAt,
+        startSlide: startSlide,
+        startReload: startReload,
+        sniperShot: sniperShot,
+        toggleGrab: toggleGrab,
+        throwHeldProp: throwHeldProp,
+        dynamicProps: dynamicProps,
+        jumpPads: jumpPads,
+        eyeLevel: eyeLevel,
+        radius: ARENA_RADIUS,
         stepGrenades: function (n) {
             for (let i = 0; i < n; i++) updateGrenades(0.05);
         },
@@ -4047,7 +4847,12 @@
                 colliders: colliders.length,
                 shots: activeShots.length,
                 grenades: player.grenades,
-                grenadesAir: activeGrenades.length
+                grenadesAir: activeGrenades.length,
+                radius: ARENA_RADIUS,
+                ammo: player.ammo.slice(),
+                reloading: player.reloading,
+                slide: player.slideTimer,
+                held: player.heldProp ? player.heldProp.kind : null
             };
         }
     };
