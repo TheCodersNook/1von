@@ -1,6 +1,6 @@
 # CREDITS
 
-NORTH POLE SHOWDOWN — build 2.1 (grenade, balance and art pass), and LIGHT TAG — build 1.3.
+NORTH POLE SHOWDOWN — build 2.2 (open world, parkour, reload and sandbox pass), and LIGHT TAG — build 1.3.
 
 The game code is MIT licensed. See [LICENSE](LICENSE). Every third-party file ships under its
 own licence; this page lists all of them.

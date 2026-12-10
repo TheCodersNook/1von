@@ -1,4 +1,4 @@
-# NORTH POLE SHOWDOWN — Realistic 1v1 Winter Arena (build 2.1)
+# NORTH POLE SHOWDOWN — Open-World 1v1 Winter Arena (build 2.2)
 
 A two-player online first-person arena game for the browser. Two people join the same room,
 share a five-letter code, and fight in a snowbound arctic outpost.
@@ -14,12 +14,24 @@ No install, no account, no API keys. Open the link on two computers and play.
 
 ![North Pole Showdown arena](docs/arena-nps.jpg)
 
-## What is new in 2.1
+## What is new in 2.2
 
+- **A 5.7× bigger open outpost.** The play space grows from 40 m to 95 m radius. A frozen
+  lake, a snow maze, a lookout tower, six launch pads, ten snow mounds, outer cabins and a
+  denser forest fill the field.
+- **Slide and parkour.** Sprint and press `C` to slide. Jump at a ledge to mantle onto it.
+  Jump on a wall to bounce off. Cabins, containers, crates, mounds and the tower are
+  climbable platforms.
+- **Magazines and reloads.** Every gun has a magazine. Press `R` to reload, or let it
+  reload when the magazine is empty. The HUD shows the rounds and the reload bar.
+- **Candy Cane Longshot.** A scoped sniper on `4`. Five rounds, 95 damage, a long reload
+  and a tight aim-down-sights view.
+- **Sandbox props.** Press `E` to grab a crate or barrel, carry it, and left click to throw
+  it. Grenade blasts knock props away.
 - **Snowflake Grenade** on `G`: two charges per life, arc throw, bounce, 1.5 s fuse and a
   7 m blast that draws a six-arm snowflake, shock rings and a blue-white snow burst.
 - **Rebalanced arsenal.** Daggers 50 damage (two hits), pistol 30 (four hits), rifle 12
-  (nine hits). Melee now needs you to face the target.
+  (nine hits), sniper 95 (two hits). Melee needs you to face the target.
 - **New loader and menu.** Cinematic key art, a six-arm crest, a live load bar with tips and
   a two-column command deck with mode cards and an arsenal panel.
 - **Better models.** The rival wears a balaclava, goggles, a Santa hat and a scarf. Gloved
@@ -61,7 +73,7 @@ The host owns the match. Shots, hits, tags, grenades and poses travel over a Web
 
 Choose **PLAY SOLO VS. BOT** for a practice match with one simulated operative. It closes on
 you, strafes around cover, fires the same four weapons and throws grenades. Score and rules
-are the same as online play.
+are the same as online play. The bot can pick the sniper at long range.
 
 ## Game modes
 
@@ -83,7 +95,11 @@ First to five tags wins.
 | Right click | Aim (tighter spread, zoom) |
 | `Shift` / `C` | Sprint / crouch |
 | `Space` | Jump |
-| `1` `2` `3` / wheel | Candy Cane Daggers, Tree Pistol, Snowball Rifle |
+| `1` `2` `3` `4` / wheel | Daggers, Tree Pistol, Snowball Rifle, Candy Cane Longshot |
+| `R` | Reload the current magazine |
+| `Shift` + `C` | Slide (while sprinting) |
+| `Space` near a ledge / wall | Mantle / wall jump |
+| `E` / left click | Grab a crate or barrel / throw it |
 | `G` / grenade button | Throw a Snowflake Grenade (2 per life) |
 | `F` | Rudolph bomb |
 | `Q` | Frost Nova (Mages) |
@@ -94,8 +110,9 @@ First to five tags wins.
 | Slot | Weapon | Behaviour |
 | --- | --- | --- |
 | 1 | Candy Cane Daggers | 50 damage, 3.6 m reach, 340 ms, two hits to tag |
-| 2 | Christmas Tree Pistol | 30 damage projectile, 270 ms, four hits to tag |
-| 3 | Snowball Rifle | 12 damage automatic, 96 ms, nine hits to tag |
+| 2 | Christmas Tree Pistol | 30 damage, 12-round magazine, 270 ms, four hits to tag |
+| 3 | Snowball Rifle | 12 damage automatic, 30-round magazine, 96 ms, nine hits |
+| 4 | Candy Cane Longshot | 95 damage scoped sniper, 5-round magazine, 1.35 s cycle |
 | `G` | Snowflake Grenade | 80 damage at the centre, falls to 24 at 7 m, 1.5 s fuse |
 
 Power-ups: **Rudolph Bomb** (14 charging reindeer), **Eggnog Speed** (7 s boost) and
