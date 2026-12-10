@@ -2460,6 +2460,7 @@
             wirePeerChannel(conn);
             conn.on('open', function () {
                 conn.send({ type: 'hello', mode: activeGameMode });
+                $('hostWaitMsg').innerText = 'Friend connected — fight!';
                 beginMatch('ROOM ' + activeRoomCode);
             });
         });
@@ -2500,6 +2501,7 @@
             activeConn = conn;
             wirePeerChannel(conn);
             conn.on('open', function () {
+                $('joinStatusMsg').innerText = 'Connected.';
                 beginMatch('ROOM ' + rawCode);
             });
         });

@@ -29,8 +29,8 @@ No install, no account, no API keys. Open the link on two computers and play.
   normal-mapped snow field.
 - **Animation.** The rival is the Soldier GLB with its idle, walk and run clips blended by
   speed. Weapons are modelled in code from beveled, metal-mapped parts.
-- **Quality presets.** HIGH / MEDIUM / LOW change resolution, shadow map, snowfall and
-  practicals. Resolution scale and shadows can be set separately. Settings persist.
+- **Quality presets.** HIGH / MEDIUM / LOW change the render resolution and shadow map
+  size. Resolution scale and shadows can be set separately. Settings persist.
 
 Every texture, model, font and library is local and version-pinned. There is no runtime CDN.
 
