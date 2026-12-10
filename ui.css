@@ -502,6 +502,14 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .menu-gun-new > span { color: #ffd28a; }
 .menu-gun-new strong { color: #ffd9a0; }
 .menu-gun-new em { color: #d8b98a; }
+.menu-mobile-arsenal {
+    display: none;
+    margin-top: 14px;
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    line-height: 1.7;
+    color: #9fb6cc;
+}
 
 .menu-hint {
     margin-top: 26px;
@@ -756,6 +764,7 @@ input[type="range"]::-moz-range-thumb {
     }
     .menu-title b { font-size: clamp(50px, 6.6vw, 76px); }
     .menu-arsenal { gap: 8px 16px; }
+    .menu-mobile-arsenal { display: block; }
 }
 
 @media (max-width: 980px) {
@@ -763,6 +772,7 @@ input[type="range"]::-moz-range-thumb {
     .menu-body { grid-template-columns: 1fr; gap: 22px; align-items: start; padding: 22px 0 8px; }
     .menu-hero { max-width: 700px; }
     .menu-arsenal { display: none; }
+    .menu-mobile-arsenal { display: block; }
     .menu-lede { margin-top: 12px; }
     .menu-hint { display: none; }
     .menu-card { max-width: 620px; width: 100%; }
@@ -872,9 +882,9 @@ body.scoped #crosshair { opacity: 0; }
 }
 
 @media (max-width: 640px) {
-    #ammoHud { bottom: 96px; min-width: 112px; padding: 6px 10px 5px; }
+    #ammoHud { bottom: 190px; min-width: 112px; padding: 6px 10px 5px; }
     #ammoMag { font-size: 21px; }
-    #grabHint { bottom: 176px; font-size: 8px; }
+    #grabHint { bottom: 266px; font-size: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

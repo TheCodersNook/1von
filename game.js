@@ -18,7 +18,7 @@
 
     const ARENA_RADIUS = 95;
     const SCORE_TO_WIN = 5;
-    const BUILD_TAG = '2.2.2';
+    const BUILD_TAG = '2.2.3';
     const ASSET_V = '?v=' + BUILD_TAG;
 
     /* Balance targets: every weapon kills in about one second of clean hits.
@@ -1868,6 +1868,7 @@
             }
             const h = near ? (7.5 + Math.random() * 5.5) : (6 + Math.random() * 9);
             const w = near ? (1.6 + Math.random() * 1.1) : (1.5 + Math.random() * 1.4);
+            if (near) addCollider(x, z, 0.55);
             const snowTop = Math.random() > 0.15;
 
             dummy.position.set(x, 1.15, z);
@@ -3857,6 +3858,13 @@
                 const col = colliders[c];
                 if (Math.hypot(px - col.x, pz - col.z) < col.r * 0.85 && py < (col.top || 4.8)) { blocked = true; break; }
             }
+            if (!blocked) {
+                for (let pi = 0; pi < dynamicProps.length; pi++) {
+                    const pr = dynamicProps[pi];
+                    if (pr.held) continue;
+                    if (Math.hypot(px - pr.x, pz - pr.z) < pr.size + 0.3 && py < pr.y + pr.size + 0.2) { blocked = true; break; }
+                }
+            }
             if (blocked) break;
         }
 
@@ -4030,6 +4038,7 @@
         p.vy = dy * 19 + 3.4;
         p.vz = dz * 19;
         p.spin = 9;
+        triggerHeld = false;
         sfx('grenade_throw', 0);
         showCallout('THROW', 400);
     }
@@ -4366,7 +4375,14 @@
             if (!hitCover) {
                 for (let c = 0; c < colliders.length; c++) {
                     const col = colliders[c];
-                    if (Math.hypot(px - col.x, pz - col.z) < col.r * 0.85 && py < 4.6) { hitCover = true; break; }
+                    if (Math.hypot(px - col.x, pz - col.z) < col.r * 0.85 && py < (col.top || 4.6)) { hitCover = true; break; }
+                }
+            }
+            if (!hitCover) {
+                for (let pi = 0; pi < dynamicProps.length; pi++) {
+                    const pr = dynamicProps[pi];
+                    if (pr.held) continue;
+                    if (Math.hypot(px - pr.x, pz - pr.z) < pr.size + 0.3 && py < pr.y + pr.size + 0.2) { hitCover = true; break; }
                 }
             }
 
