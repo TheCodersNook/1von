@@ -18,7 +18,7 @@
 
     const ARENA_RADIUS = 95;
     const SCORE_TO_WIN = 5;
-    const BUILD_TAG = '2.2';
+    const BUILD_TAG = '2.2.2';
     const ASSET_V = '?v=' + BUILD_TAG;
 
     /* Balance targets: every weapon kills in about one second of clean hits.
