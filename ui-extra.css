@@ -130,12 +130,18 @@ body.flash-lose #screenFlash { animation: nps-lose 700ms ease-out; }
 #ammoState { margin-top: 5px; font-size: 9px; letter-spacing: 0.12em; color: #7dd3fc; }
 
 @media (max-width: 720px) {
-  #ammoHud { right: 10px; bottom: 168px; min-width: 96px; }
+  #ammoHud { right: 10px; bottom: 196px; min-width: 96px; }
   #ammoMag { font-size: 21px; }
 }
 
 @media (max-width: 720px) {
   #ammoHud { left: auto !important; right: 10px !important; transform: none !important; }
+}
+
+/* Short viewports (landscape phones, small windows): keep the panel off the
+   weapon row by moving it under the score card. */
+@media (max-height: 560px) {
+  #ammoHud { top: 92px !important; bottom: auto !important; right: 12px !important; }
 }
 
 body.scoped #hud { opacity: 0; }

@@ -258,12 +258,15 @@ export function updatePlayer(dt, input, hooks) {
     }
   }
 
-  // World edge: the fence colliders catch the player; keep a hard limit too.
+  // The fence line is solid: stop at the rails and drop outward speed.
   const dist = Math.hypot(player.x, player.z);
-  if (dist > world.radius + 4) {
-    const k = (world.radius + 4) / dist;
+  const limit = world.radius - 0.7;
+  if (dist > limit) {
+    const k = limit / dist;
     player.x *= k; player.z *= k;
-    player.vx *= 0.2; player.vz *= 0.2;
+    const nx = player.x / limit, nz = player.z / limit;
+    const out = player.vx * nx + player.vz * nz;
+    if (out > 0) { player.vx -= nx * out; player.vz -= nz * out; }
   }
 
   player.speed = Math.hypot(player.vx, player.vz);

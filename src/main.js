@@ -234,7 +234,7 @@ function roundOver(playerWon) {
     scoreFx(false);
   }
   if (game.online) {
-    if (game.role === 'host') sendNet({ t: 'round', host: game.score, guest: game.rivalScore });
+    if (game.role === 'host') sendNet({ t: 'round', host: game.score, guest: game.rivalScore, reset: true });
     else sendNet({ t: 'died' });
   }
   if (game.score >= CONFIG.world.scoreToWin) setTimeout(() => endMatch(true), 1200);
@@ -242,10 +242,11 @@ function roundOver(playerWon) {
 }
 
 function resetRound() {
+  // Every spawn looks at the village centre.
   const spawns = [
-    { x: 0, y: 0.1, z: 74, yaw: Math.PI },
-    { x: -34, y: 0.1, z: 52, yaw: 2.2 },
-    { x: 40, y: 0.1, z: 58, yaw: 2.6 }
+    { x: 0, y: 0.1, z: 74, yaw: 0 },
+    { x: -34, y: 0.1, z: 52, yaw: Math.atan2(34, 52) },
+    { x: 40, y: 0.1, z: 58, yaw: Math.atan2(-40, -58) }
   ];
   const spawn = spawns[game.round % spawns.length];
   resetPlayer(spawn);
@@ -558,8 +559,9 @@ function onNetEvent(type, data) {
   } else if (type === 'state') {
     game.remote = data.p;
     if (game.role === 'guest') {
-      game.score = data.score || 0;
-      game.rivalScore = data.rivalScore || 0;
+      // The host's score is the guest's rival score, and the other way round.
+      game.score = data.rivalScore || 0;
+      game.rivalScore = data.score || 0;
     }
     if (!game.active && !game.over) startMatch(net.role);
   } else if (type === 'hit') {
@@ -569,6 +571,7 @@ function onNetEvent(type, data) {
     if (net.role === 'host') {
       game.score++;
       sendNet({ t: 'round', host: game.score, guest: game.rivalScore, reset: true });
+      callout('ROUND WON · ' + game.score + ' – ' + game.rivalScore);
       if (game.score >= CONFIG.world.scoreToWin) setTimeout(() => endMatch(true), 900);
       else { game.roundLock = 2; game.remote.alive = false; }
     }

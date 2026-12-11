@@ -9,18 +9,18 @@ frame before it reads state.
 
 - Page loads with no console errors and no unhandled rejections.
 - `window.__NPS.state()` reports `ready: true`.
-- World: radius 95, 272 colliders, 25 loose props, 7 jump pads.
+- World: radius 95, 267 colliders, 25 loose props, 7 jump pads.
 
 ## Movement
 
 - Slide: sprint plus C sets `slide: true`.
 - Jump: Space raises the player from y 0 to y 0.58.
-- Mantle: jumping at a 1.1 m platform lifts the player onto it (y 1.02, grounded).
+- Mantle: jumping at a 1.1 m platform lifts the player onto it (y 1.02, grounded, inside the platform footprint).
 - Jump pad: standing on a pad lifts the player (y 0.79, airborne).
 
 ## Combat
 
-- Sniper (slot 4) hit on the rival: 100 → 0 health, round score 1.
+- Sniper (slot 4) hit on the rival: 100 → 0 health and round score 1. A body hit does 95, so a clean kill is two body hits or one head hit (1.6×).
 - Reload: 3 rounds → `reloading: true` → 5 rounds after 3 s.
 - Firing consumes one round per shot.
 
@@ -31,10 +31,19 @@ frame before it reads state.
 - Prop blocking: a ray at a crate returns `kind: "prop"` at 2.35 m; the same ray
   above the crate hits nothing.
 
+## World integrity
+
+- Fence: teleporting to 96 m from the centre is pushed back to 94.3 m, and
+  outward speed is removed. The fence line is solid.
+- Rotated cabins: the cabin at (-70, -20) is snapped to a quarter turn, so its
+  collider matches its walls. Standing inside it is pushed out to x -65.91.
+
 ## Layout
 
-- Ammo panel sits at the right edge (x 550, right 646 of a 656 px viewport) and
-  no longer covers the weapon row.
+- Ammo panel sits at the right edge (x 550, right 646 of a 656 px viewport).
+- Short viewports: at 656 × 336 the panel moves under the score card and ends
+  34 px above the weapon row. A real 390 × 844 phone was not available; the
+  cloud browser reports 195 CSS px wide, which is not a phone layout.
 - Scope overlay covers the screen, hides the HUD, and the field of view narrows.
 
 ## Not checked

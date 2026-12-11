@@ -145,13 +145,18 @@ const cabinGeo = {
 };
 
 function cabin(cx, cz, w, d, h, rotY, accent) {
-  const g = group(cx, cz, rotY);
+  // Snap to a quarter turn so the axis-aligned collider matches the walls.
+  const rot = Math.round((rotY || 0) / (Math.PI / 2)) * (Math.PI / 2);
+  const turned = Math.abs(Math.sin(rot)) > 0.5;
+  const cw = turned ? d : w;
+  const cd = turned ? w : d;
+  const g = group(cx, cz, rot);
   const wall = new THREE.Mesh(cabinGeo.wall, M().wood);
   wall.scale.set(w, h, d);
   wall.position.y = h / 2;
   wall.castShadow = wall.receiveShadow = true;
   g.add(wall);
-  addCollider(cx, 0, cz, w, h, d, 'cabin');
+  addCollider(cx, 0, cz, cw, h, cd, 'cabin');
 
   // Snow-hipped roof as two rotated slabs.
   const roofMat = M().snow;
@@ -165,7 +170,7 @@ function cabin(cx, cz, w, d, h, rotY, accent) {
     g.add(slab);
   }
   // Roof peak collider: one flat walkable box keeps the mantle honest.
-  addCollider(cx, h + 1.5, cz, w * 0.55, 0.4, d + 1, 'roof');
+  addCollider(cx, h + 1.5, cz, cw * 0.55, 0.4, cd + 1, 'roof');
 
   // Door and window on the south face
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.05, 0.12), M().woodDark);
@@ -217,12 +222,16 @@ function buildContainers() {
     [40, 4, -0.6, 'metalGreen'], [44, 10, 1.2, 'metalRed'], [58, -8, 0.4, 'metal']
   ];
   spots.forEach(([x, z, rot, matName]) => {
-    const g = group(x, z, rot);
+    const snap = Math.round(rot / (Math.PI / 2)) * (Math.PI / 2);
+    const turned = Math.abs(Math.sin(snap)) > 0.5;
+    const cw = turned ? 2.6 : 6.2;
+    const cd = turned ? 6.2 : 2.6;
+    const g = group(x, z, snap);
     const body = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.7, 2.6), M()[matName]);
     body.position.y = 1.35;
     body.castShadow = body.receiveShadow = true;
     g.add(body);
-    addCollider(x, 0, z, 6.2, 2.7, 2.6, 'container');
+    addCollider(x, 0, z, cw, 2.7, cd, 'container');
     for (let i = -2; i <= 2; i++) {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.5, 2.66), M().dark);
       rib.position.set(x + i * 1.2, 1.35, z);
@@ -235,7 +244,7 @@ function buildContainers() {
     upper.rotation.y = rot + 0.06;
     upper.castShadow = upper.receiveShadow = true;
     view.scene.add(upper);
-    addCollider(x - 0.7, 2.82, z, 4.4, 2.5, 2.5, 'container-top');
+    addCollider(x - 0.7, 2.82, z, turned ? 2.5 : 4.4, 2.5, turned ? 4.4 : 2.5, 'container-top');
   });
 }
 
