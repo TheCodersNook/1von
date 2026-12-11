@@ -4,11 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>North Pole Showdown — 1v1 Winter Arena</title>
+    <script>
+      // Surface a startup failure in the tab title so a headless check can read it.
+      window.__errors = [];
+      addEventListener('error', function (e) {
+        window.__errors.push(String(e.message) + ' @ ' + (e.filename || '') + ':' + (e.lineno || 0));
+        document.title = 'ERR ' + (e.message || 'error');
+      });
+      addEventListener('unhandledrejection', function (e) {
+        var r = e.reason || {};
+        window.__errors.push('REJECT ' + (r.message || r));
+        document.title = 'REJ ' + (r.message || r);
+      });
+    </script>
     <meta name="description" content="A snowbound 1v1 first-person arena. Host a room, share a code, and fight in an arctic outpost with real PBR materials, sky lighting and dynamic shadows.">
     <meta name="theme-color" content="#050a13">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23dc2626' d='M16 3l11 6-11 6L5 9z'/%3E%3Cpath fill='%2322c55e' d='M16 17l11 6-11 6-11-6z'/%3E%3C/svg%3E">
     <link rel="preload" as="image" href="assets/ui/key-art.jpg">
-    <link rel="stylesheet" href="styles.css?v=2.2.3">
+    <link rel="stylesheet" href="styles.css?v=3.0.0">
+    <link rel="stylesheet" href="ui-extra.css?v=3.0.0">
 </head>
 <body class="w-screen h-screen relative">
 
@@ -60,7 +74,7 @@
 
         <div class="load-foot mono">
             <span>PHOTOREAL WINTER ARENA</span>
-            <span>SEASON 2.2 · OPEN WORLD · P2P</span>
+            <span>SEASON 3.0 · OPEN WORLD · P2P</span>
         </div>
     </div>
 
@@ -292,7 +306,7 @@
                     </span>
                 </div>
                 <div class="menu-top-meta">
-                    <span class="menu-season mono">SEASON 2.2</span>
+                    <span class="menu-season mono">SEASON 3.0</span>
                     <span id="inputModeBadge" class="menu-input mono">DETECTING…</span>
                 </div>
             </header>
@@ -301,7 +315,7 @@
                 <section class="menu-hero">
                     <div class="menu-eyebrow mono"><i></i> OPERATION WHITEOUT</div>
                     <h1 class="menu-title"><span>NORTH POLE</span><b>SHOWDOWN</b></h1>
-                    <p class="menu-lede">A 5.7× bigger open outpost. Slide, wall-jump, throw crates and take the long shot.</p>
+                    <p class="menu-lede">Rebuilt on the studio pipeline: a 95 m open outpost. Slide, wall-jump, throw crates and take the long shot.</p>
 
                     <div class="menu-arsenal">
                         <div class="menu-gun">
@@ -407,7 +421,7 @@
                     </div>
 
                     <div class="menu-card-foot mono">
-                        <span>BUILD 2.2.3 // OPEN WORLD</span>
+                        <span>BUILD 3.0.0 // STUDIO REWRITE</span>
                         <a href="lighttag/">ALSO: LIGHT TAG →</a>
                     </div>
                 </section>
@@ -491,11 +505,9 @@
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 text-white p-8 text-center">This game needs JavaScript and WebGL.</div>
     </noscript>
 
-    <script src="assets/lib/three.min.js?v=2.2.3"></script>
-    <script src="assets/lib/GLTFLoader.js?v=2.2.3"></script>
-    <script src="assets/lib/RGBELoader.js?v=2.2.3"></script>
-    <script src="assets/lib/RoundedBoxGeometry.js?v=2.2.3"></script>
-    <script src="assets/lib/peerjs.min.js?v=2.2.3"></script>
-    <script src="game.js?v=2.2.3"></script>
+    <script src="assets/lib/three.min.js?v=3.0.0"></script>
+    <script src="assets/lib/RGBELoader.js?v=3.0.0"></script>
+    <script src="assets/lib/peerjs.min.js?v=3.0.0"></script>
+    <script type="module" src="src/main.js?v=3.0.0"></script>
 </body>
 </html>

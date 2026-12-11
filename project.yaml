@@ -1,0 +1,42 @@
+# Project configuration for North Pole Showdown.
+# Shape follows the Claude Code Game Studios project.yaml schema.
+
+schema_version: 1
+
+project:
+  name: "North Pole Showdown"
+  goal: hobby
+  engine: Web
+  language: JavaScript
+  build: "none: static files, served by GitHub Pages"
+
+engine:
+  name: Web
+  library: "three.js r147 (vendored in assets/lib)"
+  renderer: WebGL
+  build_step: false
+
+modes:
+  rigor: standard
+  automation: guided
+
+platform:
+  - desktop
+  - mobile
+
+naming:
+  classes: PascalCase
+  functions: camelCase
+  constants: SCREAMING_SNAKE_CASE
+  files: kebab-case
+
+performance:
+  target_fps: 60
+  draw_calls: "< 400"
+
+team:
+  size: solo
+
+network:
+  model: peer-to-peer
+  library: "PeerJS 1.5.4 (vendored in assets/lib)"

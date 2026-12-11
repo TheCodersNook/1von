@@ -1,0 +1,146 @@
+/* Build 3.0 additions: HUD feedback that the module rewrite needs. */
+
+#scopeOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms linear;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(4, 9, 14, 0) 0 42vmin, rgba(4, 9, 14, 0.5) 42vmin, rgba(4, 9, 14, 1) 42.4vmin);
+}
+#scopeOverlay.on { opacity: 1; }
+#scopeOverlay .scope-h,
+#scopeOverlay .scope-v {
+  position: absolute;
+  background: rgba(6, 14, 22, 0.85);
+}
+#scopeOverlay .scope-h { left: 0; right: 0; top: 50%; height: 1px; }
+#scopeOverlay .scope-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+#scopeOverlay .scope-dot {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 4px; height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+}
+
+#hitmarker {
+  position: fixed;
+  left: 50%; top: 50%;
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  z-index: 16;
+  pointer-events: none;
+  opacity: 0;
+}
+#hitmarker::before,
+#hitmarker::after {
+  content: '';
+  position: absolute;
+  left: 11px; top: 11px;
+  width: 26px; height: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+}
+#hitmarker::after { transform: rotate(-45deg); }
+#hitmarker.hit { animation: nps-hit 220ms ease-out; }
+@keyframes nps-hit {
+  0% { opacity: 1; transform: scale(1.35); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+#grabHint {
+  position: fixed;
+  left: 50%; bottom: 24%;
+  transform: translateX(-50%);
+  z-index: 16;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(8, 16, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2f2ff;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  pointer-events: none;
+}
+
+.dmg-num {
+  position: absolute;
+  left: 0; top: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.dmg-num.crit { color: #fca5a5; font-size: 19px; }
+
+.dmg-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, rgba(190, 20, 30, 0) 25%, rgba(190, 20, 30, 0.85) 100%);
+  animation: nps-dmg 420ms ease-out forwards;
+}
+@keyframes nps-dmg {
+  from { opacity: 0.75; }
+  to { opacity: 0; }
+}
+
+body.flash-win #screenFlash { animation: nps-win 700ms ease-out; }
+body.flash-lose #screenFlash { animation: nps-lose 700ms ease-out; }
+@keyframes nps-win {
+  0% { opacity: 0.5; background: #10b981; }
+  100% { opacity: 0; }
+}
+@keyframes nps-lose {
+  0% { opacity: 0.5; background: #b91c1c; }
+  100% { opacity: 0; }
+}
+
+#ammoHud {
+  position: fixed;
+  left: auto !important;
+  right: 18px !important;
+  bottom: 150px;
+  transform: none !important;
+  width: auto !important;
+  z-index: 16;
+  min-width: 118px;
+  padding: 9px 12px 8px;
+}
+#ammoHud .ammo-top { font-size: 9px; letter-spacing: 0.18em; color: #94a3b8; }
+#ammoHud .ammo-line { display: flex; align-items: baseline; gap: 4px; margin: 2px 0 5px; }
+#ammoMag { font-size: 26px; font-weight: 800; color: #f8fafc; line-height: 1; }
+#ammoCap { font-size: 11px; color: #94a3b8; }
+#ammoHud .ammo-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+#reloadBar { height: 100%; width: 0%; background: #38bdf8; transition: width 90ms linear; }
+#ammoState { margin-top: 5px; font-size: 9px; letter-spacing: 0.12em; color: #7dd3fc; }
+
+@media (max-width: 720px) {
+  #ammoHud { right: 10px; bottom: 168px; min-width: 96px; }
+  #ammoMag { font-size: 21px; }
+}
+
+@media (max-width: 720px) {
+  #ammoHud { left: auto !important; right: 10px !important; transform: none !important; }
+}
+
+body.scoped #hud { opacity: 0; }
+body.scoped #grabHint { display: none; }
+#hud { transition: opacity 120ms linear; }
+
+body.is-touch #lockOverlay { display: none; }
+body.is-touch #crosshair { opacity: 0.85; }

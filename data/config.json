@@ -1,0 +1,54 @@
+{
+  "move": {
+    "walkSpeed": { "value": 5.4, "min": 3, "max": 9, "step": 0.1 },
+    "sprintSpeed": { "value": 8.6, "min": 5, "max": 14, "step": 0.1 },
+    "crouchSpeed": { "value": 2.6, "min": 1, "max": 5, "step": 0.1 },
+    "groundAccel": { "value": 62, "min": 20, "max": 140, "step": 1 },
+    "airAccel": { "value": 24, "min": 5, "max": 60, "step": 1 },
+    "gravity": { "value": 24, "min": 12, "max": 40, "step": 0.5 },
+    "jumpSpeed": { "value": 7.6, "min": 5, "max": 11, "step": 0.1 },
+    "stepHeight": { "value": 0.55, "min": 0.2, "max": 1, "step": 0.05 }
+  },
+  "body": {
+    "eyeHeight": { "value": 1.62, "min": 1.2, "max": 2.1, "step": 0.02 },
+    "crouchEye": { "value": 1.08, "min": 0.7, "max": 1.5, "step": 0.02 },
+    "radius": { "value": 0.34, "min": 0.2, "max": 0.6, "step": 0.02 },
+    "height": { "value": 1.78, "min": 1.2, "max": 2.2, "step": 0.02 }
+  },
+  "slide": {
+    "time": { "value": 0.95, "min": 0.4, "max": 2, "step": 0.05 },
+    "speed": { "value": 12.6, "min": 7, "max": 20, "step": 0.2 },
+    "cooldown": { "value": 0.55, "min": 0, "max": 2, "step": 0.05 },
+    "roll": { "value": 0.19, "min": 0, "max": 0.4, "step": 0.01 }
+  },
+  "parkour": {
+    "wallJumpUp": { "value": 7.1, "min": 4, "max": 11, "step": 0.1 },
+    "wallJumpPush": { "value": 6.4, "min": 3, "max": 12, "step": 0.1 },
+    "mantleTime": { "value": 0.4, "min": 0.15, "max": 1, "step": 0.05 },
+    "mantleReach": { "value": 1.05, "min": 0.5, "max": 1.8, "step": 0.05 },
+    "wallCooldown": { "value": 0.25, "min": 0, "max": 1, "step": 0.05 }
+  },
+  "sandbox": {
+    "grabRange": { "value": 3.6, "min": 1.5, "max": 8, "step": 0.1 },
+    "throwSpeed": { "value": 16, "min": 6, "max": 30, "step": 0.5 },
+    "holdDistance": { "value": 1.9, "min": 1, "max": 4, "step": 0.1 },
+    "propMass": { "value": 1, "min": 0.3, "max": 4, "step": 0.1 }
+  },
+  "ammo": {
+    "pistolMag": { "value": 12, "min": 4, "max": 30, "step": 1 },
+    "rifleMag": { "value": 30, "min": 10, "max": 60, "step": 1 },
+    "sniperMag": { "value": 5, "min": 1, "max": 12, "step": 1 }
+  },
+  "world": {
+    "radius": { "value": 95, "min": 40, "max": 140, "step": 5 },
+    "scoreToWin": { "value": 5, "min": 1, "max": 15, "step": 1 }
+  },
+  "look": {
+    "sensitivity": { "value": 1, "min": 0.4, "max": 2.2, "step": 0.1 },
+    "fov": { "value": 75, "min": 60, "max": 100, "step": 1 },
+    "scopeFov": { "value": 22, "min": 10, "max": 45, "step": 1 }
+  },
+  "audio": {
+    "volume": { "value": 0.55, "min": 0, "max": 1, "step": 0.05 }
+  }
+}

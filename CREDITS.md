@@ -1,6 +1,8 @@
 # CREDITS
 
-NORTH POLE SHOWDOWN — build 2.2 (open world, parkour, reload and sandbox pass), and LIGHT TAG — build 1.3.
+NORTH POLE SHOWDOWN — build 3.0 (studio rewrite: modular engine, design docs and tuning data), and LIGHT TAG — build 1.3.
+
+The build process follows [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) by Donchitos (MIT): a one-page brief, a design document per system, then a build and a check. The studio template itself is not copied into this repository; only its process and document shapes are used.
 
 The game code is MIT licensed. See [LICENSE](LICENSE). Every third-party file ships under its
 own licence; this page lists all of them.
