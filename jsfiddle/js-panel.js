@@ -1,5 +1,5 @@
 /* JSFiddle build: a fiddle has no local files, so assets load from the hosted site. */
-window.LIGHTTAG_ASSET_BASE = 'https://thecodersnook.github.io/1von/assets/';
+window.LIGHTTAG_ASSET_BASE = 'https://thecodersnook.github.io/1von/northpole/assets/';
 
 /* ============================================================================
    LIGHT TAG — 1v1 online first-person arena — BUILD 1.3
