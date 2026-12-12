@@ -1,0 +1,261 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.05, 0.07, 0.1, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(1, 0.702, 0.251, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ghost_fill"]
+bg_color = Color(1, 1, 1, 0.35)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+visible = false
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopCenter" type="VBoxContainer" parent="Root"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 8.0
+offset_right = 180.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="Root/TopCenter"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 30
+text = "03:00"
+horizontal_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="Root/TopCenter"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 20
+text = "ALPHA 0  —  0 BRAVO"
+horizontal_alignment = 1
+
+[node name="Killfeed" type="VBoxContainer" parent="Root"]
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 330.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Feed0" type="Label" parent="Root/Killfeed"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Feed1" type="Label" parent="Root/Killfeed"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Feed2" type="Label" parent="Root/Killfeed"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Feed3" type="Label" parent="Root/Killfeed"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="RadarAnchor" type="Control" parent="Root"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -164.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 152.0
+mouse_filter = 2
+
+[node name="FPSLabel" type="Label" parent="Root"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 156.0
+offset_right = -16.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "FPS 0   PING —"
+horizontal_alignment = 2
+
+[node name="HealthArea" type="Control" parent="Root"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -66.0
+offset_right = 296.0
+offset_bottom = -16.0
+mouse_filter = 2
+
+[node name="GhostBar" type="ProgressBar" parent="Root/HealthArea"]
+anchor_right = 1.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ghost_fill")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="HealthBar" type="ProgressBar" parent="Root/HealthArea"]
+anchor_right = 1.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="HPLabel" type="Label" parent="Root/HealthArea"]
+anchor_right = 1.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.08, 0.08, 0.1, 1)
+theme_override_font_sizes/font_size = 14
+text = "100 HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShieldLabel" type="Label" parent="Root/HealthArea"]
+visible = false
+offset_top = 26.0
+offset_right = 280.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.31, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "SHIELD"
+
+[node name="WeaponBox" type="VBoxContainer" parent="Root"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -316.0
+offset_top = -112.0
+offset_right = -16.0
+offset_bottom = -16.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 2
+
+[node name="WeaponNameLabel" type="Label" parent="Root/WeaponBox"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "SPECTRA-9 PULSE  ·  HITSCAN"
+horizontal_alignment = 2
+
+[node name="AmmoLabel" type="Label" parent="Root/WeaponBox"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 28
+text = "30 / 90"
+horizontal_alignment = 2
+
+[node name="ReloadLabel" type="Label" parent="Root/WeaponBox"]
+visible = false
+theme_override_colors/font_color = Color(1, 0.25, 0.2, 1)
+theme_override_font_sizes/font_size = 14
+text = "RELOADING..."
+horizontal_alignment = 2
+
+[node name="SlotsBox" type="HBoxContainer" parent="Root/WeaponBox"]
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="Slot1" type="Label" parent="Root/WeaponBox/SlotsBox"]
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 14
+text = "1 SPECTRA-9"
+
+[node name="Slot2" type="Label" parent="Root/WeaponBox/SlotsBox"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 14
+text = "2 HELIOS"
+
+[node name="Slot3" type="Label" parent="Root/WeaponBox/SlotsBox"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 14
+text = "3 NOVA"
+
+[node name="DamageVignette" type="TextureRect" parent="Root"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 1
+
+[node name="LowHealthOverlay" type="ColorRect" parent="Root"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.55, 0, 0, 1)
+
+[node name="RespawnOverlay" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dim" type="ColorRect" parent="Root/RespawnOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="Root/RespawnOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RespawnLabel" type="Label" parent="Root/RespawnOverlay/Center"]
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 32
+text = "TAGGED OUT — REDEPLOY IN 3s"
+horizontal_alignment = 1

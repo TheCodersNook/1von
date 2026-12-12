@@ -1,0 +1,754 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/menu.gd" id="1_menu"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_diff"]
+
+[node name="Menu" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_menu")
+
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.06, 0.88)
+
+[node name="MainMenu" type="Control" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ProfileLabel" type="Label" parent="Root/MainMenu"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 320.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "OPERATIVE — OFFLINE"
+
+[node name="StatsLabel" type="Label" parent="Root/MainMenu"]
+offset_left = 16.0
+offset_top = 34.0
+offset_right = 320.0
+offset_bottom = 58.0
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "WINS 0 · LOSSES 0"
+
+[node name="TitleLabel" type="Label" parent="Root/MainMenu"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 84.0
+offset_right = 400.0
+offset_bottom = 164.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 64
+text = "LIGHT TAG"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="Root/MainMenu"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 168.0
+offset_right = 400.0
+offset_bottom = 196.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.85, 1)
+theme_override_font_sizes/font_size = 18
+text = "ORBITAL ARENA PROTOCOL · SECTOR 7"
+horizontal_alignment = 1
+
+[node name="MenuButtons" type="VBoxContainer" parent="Root/MainMenu"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -120.0
+offset_right = 160.0
+offset_bottom = 92.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="PlaySoloButton" type="Button" parent="Root/MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "PLAY SOLO"
+
+[node name="MultiButton" type="Button" parent="Root/MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "MULTIPLAYER"
+
+[node name="BriefingButton" type="Button" parent="Root/MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "BRIEFING"
+
+[node name="SettingsButton" type="Button" parent="Root/MainMenu/MenuButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "SETTINGS"
+
+[node name="FooterLabel" type="Label" parent="Root/MainMenu"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -40.0
+offset_right = 560.0
+offset_bottom = -12.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.55, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "LIGHT TAG · The Coder's Nook — Textures: Poly Haven (CC0) · Characters: Mixamo via three.js · Sofa: Khronos (CC BY 4.0) · Sounds: Kenney (CC0)"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SoloPanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DiffTitle" type="Label" parent="Root/SoloPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 60.0
+offset_right = 400.0
+offset_bottom = 110.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 32
+text = "SELECT DIFFICULTY"
+horizontal_alignment = 1
+
+[node name="DiffButtons" type="VBoxContainer" parent="Root/SoloPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 150.0
+offset_right = 260.0
+offset_bottom = 330.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="RecruitButton" type="Button" parent="Root/SoloPanel/DiffButtons"]
+custom_minimum_size = Vector2(520, 48)
+theme_override_font_sizes/font_size = 18
+toggle_mode = true
+button_group = SubResource("ButtonGroup_diff")
+text = "RECRUIT"
+
+[node name="VeteranButton" type="Button" parent="Root/SoloPanel/DiffButtons"]
+custom_minimum_size = Vector2(520, 48)
+theme_override_font_sizes/font_size = 18
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_diff")
+text = "VETERAN"
+
+[node name="EliteButton" type="Button" parent="Root/SoloPanel/DiffButtons"]
+custom_minimum_size = Vector2(520, 48)
+theme_override_font_sizes/font_size = 18
+toggle_mode = true
+button_group = SubResource("ButtonGroup_diff")
+text = "ELITE"
+
+[node name="DiffDescLabel" type="Label" parent="Root/SoloPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 340.0
+offset_right = 400.0
+offset_bottom = 372.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "VETERAN — A fair fight"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="Root/SoloPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 400.0
+offset_right = 160.0
+offset_bottom = 452.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 22
+text = "START MATCH"
+
+[node name="SoloBackButton" type="Button" parent="Root/SoloPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 470.0
+offset_right = 160.0
+offset_bottom = 514.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 18
+text = "BACK"
+
+[node name="MultiPanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MultiTitle" type="Label" parent="Root/MultiPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 60.0
+offset_right = 400.0
+offset_bottom = 110.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 32
+text = "MULTIPLAYER"
+horizontal_alignment = 1
+
+[node name="PanelsRow" type="HBoxContainer" parent="Root/MultiPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -460.0
+offset_top = 130.0
+offset_right = 460.0
+offset_bottom = 420.0
+grow_horizontal = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="HostBox" type="VBoxContainer" parent="Root/MultiPanel/PanelsRow"]
+custom_minimum_size = Vector2(420, 290)
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="HostTitle" type="Label" parent="Root/MultiPanel/PanelsRow/HostBox"]
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 20
+text = "HOST MATCH"
+horizontal_alignment = 1
+
+[node name="HostButton" type="Button" parent="Root/MultiPanel/PanelsRow/HostBox"]
+custom_minimum_size = Vector2(300, 44)
+theme_override_font_sizes/font_size = 18
+text = "GENERATE CODE"
+
+[node name="CodeLabel" type="Label" parent="Root/MultiPanel/PanelsRow/HostBox"]
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 28
+text = "— — — — —"
+horizontal_alignment = 1
+
+[node name="WaitingLabel" type="Label" parent="Root/MultiPanel/PanelsRow/HostBox"]
+visible = false
+theme_override_colors/font_color = Color(0.75, 0.8, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "Waiting for opponent..."
+horizontal_alignment = 1
+
+[node name="CancelButton" type="Button" parent="Root/MultiPanel/PanelsRow/HostBox"]
+visible = false
+custom_minimum_size = Vector2(300, 44)
+theme_override_font_sizes/font_size = 18
+text = "CANCEL"
+
+[node name="JoinBox" type="VBoxContainer" parent="Root/MultiPanel/PanelsRow"]
+custom_minimum_size = Vector2(420, 290)
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="JoinTitle" type="Label" parent="Root/MultiPanel/PanelsRow/JoinBox"]
+theme_override_colors/font_color = Color(0.31, 0.82, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "JOIN MATCH"
+horizontal_alignment = 1
+
+[node name="CodeEdit" type="LineEdit" parent="Root/MultiPanel/PanelsRow/JoinBox"]
+custom_minimum_size = Vector2(300, 44)
+theme_override_font_sizes/font_size = 18
+placeholder_text = "ENTER 5-LETTER CODE"
+max_length = 5
+horizontal_alignment = 1
+
+[node name="JoinButton" type="Button" parent="Root/MultiPanel/PanelsRow/JoinBox"]
+custom_minimum_size = Vector2(300, 44)
+theme_override_font_sizes/font_size = 18
+text = "JOIN MATCH"
+
+[node name="JoinStatusLabel" type="Label" parent="Root/MultiPanel/PanelsRow/JoinBox"]
+theme_override_colors/font_color = Color(0.75, 0.8, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PrivacyLabel" type="Label" parent="Root/MultiPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -500.0
+offset_top = 440.0
+offset_right = 500.0
+offset_bottom = 492.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "No account. No data stored. Peer-to-peer: the other player can see your IP. No real names in callsigns."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="MultiBackButton" type="Button" parent="Root/MultiPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 520.0
+offset_right = 160.0
+offset_bottom = 564.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 18
+text = "BACK"
+
+[node name="BriefingPanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BriefingTitle" type="Label" parent="Root/BriefingPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 50.0
+offset_right = 400.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 32
+text = "BRIEFING"
+horizontal_alignment = 1
+
+[node name="BriefingScroll" type="ScrollContainer" parent="Root/BriefingPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 120.0
+offset_right = 400.0
+offset_bottom = 600.0
+grow_horizontal = 2
+horizontal_scroll_mode = 0
+
+[node name="BriefingText" type="RichTextLabel" parent="Root/BriefingPanel/BriefingScroll"]
+custom_minimum_size = Vector2(760, 0)
+theme_override_colors/default_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/normal_font_size = 16
+theme_override_font_sizes/bold_font_size = 16
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="BriefingBackButton" type="Button" parent="Root/BriefingPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 620.0
+offset_right = 160.0
+offset_bottom = 664.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 18
+text = "BACK"
+
+[node name="SettingsPanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SettingsTitle" type="Label" parent="Root/SettingsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 50.0
+offset_right = 400.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 32
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="SettingsList" type="VBoxContainer" parent="Root/SettingsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 120.0
+offset_right = 250.0
+offset_bottom = 560.0
+grow_horizontal = 2
+theme_override_constants/separation = 10
+
+[node name="SensRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="SensLabel" type="Label" parent="Root/SettingsPanel/SettingsList/SensRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "SENSITIVITY"
+
+[node name="SensSlider" type="HSlider" parent="Root/SettingsPanel/SettingsList/SensRow"]
+size_flags_horizontal = 3
+min_value = 0.4
+max_value = 2.2
+step = 0.05
+value = 1.0
+
+[node name="SensValue" type="Label" parent="Root/SettingsPanel/SettingsList/SensRow"]
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "1.00"
+horizontal_alignment = 2
+
+[node name="MasterRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="MasterLabel" type="Label" parent="Root/SettingsPanel/SettingsList/MasterRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "MASTER VOLUME"
+
+[node name="MasterSlider" type="HSlider" parent="Root/SettingsPanel/SettingsList/MasterRow"]
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.01
+value = 0.55
+
+[node name="MasterValue" type="Label" parent="Root/SettingsPanel/SettingsList/MasterRow"]
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "55%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="SfxLabel" type="Label" parent="Root/SettingsPanel/SettingsList/SfxRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "SFX VOLUME"
+
+[node name="SfxSlider" type="HSlider" parent="Root/SettingsPanel/SettingsList/SfxRow"]
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.01
+value = 0.8
+
+[node name="SfxValue" type="Label" parent="Root/SettingsPanel/SettingsList/SfxRow"]
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "80%"
+horizontal_alignment = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="MusicLabel" type="Label" parent="Root/SettingsPanel/SettingsList/MusicRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "MUSIC VOLUME"
+
+[node name="MusicSlider" type="HSlider" parent="Root/SettingsPanel/SettingsList/MusicRow"]
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.01
+value = 0.4
+
+[node name="MusicValue" type="Label" parent="Root/SettingsPanel/SettingsList/MusicRow"]
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "40%"
+horizontal_alignment = 2
+
+[node name="FovRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="FovLabel" type="Label" parent="Root/SettingsPanel/SettingsList/FovRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "FIELD OF VIEW"
+
+[node name="FovSlider" type="HSlider" parent="Root/SettingsPanel/SettingsList/FovRow"]
+size_flags_horizontal = 3
+min_value = 60.0
+max_value = 100.0
+step = 1.0
+value = 75.0
+
+[node name="FovValue" type="Label" parent="Root/SettingsPanel/SettingsList/FovRow"]
+custom_minimum_size = Vector2(56, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "75°"
+horizontal_alignment = 2
+
+[node name="MuteCheck" type="CheckButton" parent="Root/SettingsPanel/SettingsList"]
+theme_override_font_sizes/font_size = 16
+text = "MUTE ALL AUDIO"
+
+[node name="QualityRow" type="HBoxContainer" parent="Root/SettingsPanel/SettingsList"]
+theme_override_constants/separation = 12
+
+[node name="QualityLabel" type="Label" parent="Root/SettingsPanel/SettingsList/QualityRow"]
+custom_minimum_size = Vector2(140, 0)
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "QUALITY"
+
+[node name="QualityOption" type="OptionButton" parent="Root/SettingsPanel/SettingsList/QualityRow"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="ShakeCheck" type="CheckButton" parent="Root/SettingsPanel/SettingsList"]
+theme_override_font_sizes/font_size = 16
+text = "SCREEN SHAKE"
+
+[node name="RadarCheck" type="CheckButton" parent="Root/SettingsPanel/SettingsList"]
+theme_override_font_sizes/font_size = 16
+text = "RADAR"
+
+[node name="SettingsBottom" type="HBoxContainer" parent="Root/SettingsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 580.0
+offset_right = 340.0
+offset_bottom = 628.0
+grow_horizontal = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ResetButton" type="Button" parent="Root/SettingsPanel/SettingsBottom"]
+custom_minimum_size = Vector2(240, 44)
+theme_override_font_sizes/font_size = 18
+text = "RESET TO DEFAULTS"
+
+[node name="SettingsBackButton" type="Button" parent="Root/SettingsPanel/SettingsBottom"]
+custom_minimum_size = Vector2(160, 44)
+theme_override_font_sizes/font_size = 18
+text = "BACK"
+
+[node name="PausePanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root/PausePanel"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="PauseTitle" type="Label" parent="Root/PausePanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 180.0
+offset_right = 400.0
+offset_bottom = 240.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 40
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="PauseButtons" type="VBoxContainer" parent="Root/PausePanel"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -40.0
+offset_right = 160.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Root/PausePanel/PauseButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "RESUME"
+
+[node name="PauseSettingsButton" type="Button" parent="Root/PausePanel/PauseButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "SETTINGS"
+
+[node name="QuitButton" type="Button" parent="Root/PausePanel/PauseButtons"]
+custom_minimum_size = Vector2(320, 48)
+theme_override_font_sizes/font_size = 20
+text = "QUIT TO MENU"
+
+[node name="ResultsPanel" type="Control" parent="Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultLabel" type="Label" parent="Root/ResultsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 90.0
+offset_right = 400.0
+offset_bottom = 160.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.702, 0.251, 1)
+theme_override_font_sizes/font_size = 48
+text = "VICTORY"
+horizontal_alignment = 1
+
+[node name="FinalScoreLabel" type="Label" parent="Root/ResultsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 170.0
+offset_right = 400.0
+offset_bottom = 210.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 24
+text = "ALPHA 0  —  0 BRAVO"
+horizontal_alignment = 1
+
+[node name="StatsGrid" type="GridContainer" parent="Root/ResultsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 240.0
+offset_right = 150.0
+offset_bottom = 400.0
+grow_horizontal = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ShotsLabel" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "SHOTS"
+
+[node name="StatShots" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 2
+
+[node name="HitsLabel" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "HITS"
+
+[node name="StatHits" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 2
+
+[node name="AccuracyLabel" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "ACCURACY"
+
+[node name="StatAccuracy" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "0%"
+horizontal_alignment = 2
+
+[node name="TagoutsLabel" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "TAG-OUTS"
+
+[node name="StatTagouts" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 2
+
+[node name="DeathsLabel" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.62, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "DEATHS"
+
+[node name="StatDeaths" type="Label" parent="Root/ResultsPanel/StatsGrid"]
+theme_override_colors/font_color = Color(0.92, 0.94, 0.96, 1)
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 2
+
+[node name="ResultsBottom" type="HBoxContainer" parent="Root/ResultsPanel"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -340.0
+offset_top = 440.0
+offset_right = 340.0
+offset_bottom = 492.0
+grow_horizontal = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="RematchButton" type="Button" parent="Root/ResultsPanel/ResultsBottom"]
+custom_minimum_size = Vector2(240, 48)
+theme_override_font_sizes/font_size = 20
+text = "REMATCH"
+
+[node name="ReturnButton" type="Button" parent="Root/ResultsPanel/ResultsBottom"]
+custom_minimum_size = Vector2(240, 48)
+theme_override_font_sizes/font_size = 20
+text = "RETURN TO MENU"

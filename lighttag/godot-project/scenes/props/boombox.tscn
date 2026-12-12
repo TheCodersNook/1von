@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/prop_root.gd" id="1_root"]
+[ext_resource type="PackedScene" path="res://assets/models/props/khronos_BoomBox.glb" id="2_model"]
+
+[node name="Boombox" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

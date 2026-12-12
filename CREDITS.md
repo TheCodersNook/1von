@@ -1,6 +1,6 @@
 # CREDITS
 
-NORTH POLE SHOWDOWN — build 3.0 (studio rewrite: modular engine, design docs and tuning data), and LIGHT TAG — build 1.3.
+NORTH POLE SHOWDOWN — build 3.0 (studio rewrite: modular engine, design docs and tuning data), and LIGHT TAG — Godot 4.8 remake.
 
 The build process follows [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) by Donchitos (MIT): a one-page brief, a design document per system, then a build and a check. The studio template itself is not copied into this repository; only its process and document shapes are used.
 
@@ -90,6 +90,9 @@ third-party audio licence.
 - The lobby footer links to the previous game and shows the build number.
 - This file is linked from the repository README.
 - LIGHT TAG shows its own credits line in its menu footer and post-game report.
+- `lighttag/CREDITS.md` lists every asset in the LIGHT TAG Godot remake (Poly Haven and
+  Kenney CC0, Godot MIT, Orbitron and Rajdhani under the SIL OFL, and the Wayfair sofa
+  under CC BY 4.0). The full Godot source is in `lighttag/godot-project/`.
 
 ## Reporting a credit problem
 
